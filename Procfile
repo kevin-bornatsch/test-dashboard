@@ -1,0 +1,1 @@
+web: sh setup.sh && streamlit run stablecoin_db.py
