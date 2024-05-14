@@ -1,36 +1,35 @@
-# %%
-import altair
-import streamlit as st
-import pandas as pd
-import matplotlib.pyplot as plt
-# %%
-import plotly
-import plotly.express as px
-from plotly.subplots import make_subplots
-import plotly.graph_objects as go
+import base64
 from datetime import date, datetime, time
+
+import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+from coinmetrics.api_client import CoinMetricsClient
+from plotly.subplots import make_subplots
 from sqlalchemy import create_engine
 
-import base64
-
-from coinmetrics.api_client import CoinMetricsClient
 client = CoinMetricsClient("mpiia0rX395GvaX7ilz1")
+TODAY = pd.Timestamp.today().strftime('%Y-%m-%d')
+DB_URL = "postgresql+psycopg2://u783hklb3afsoa:p79822135969961cc9dcc7a6456ee0da6a17e0a61fd4166fa53dce6ad5d6fbbbb@cb5ajfjosdpmil.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com:5432/d40qh4sr1em4ok"
 
 st.set_page_config(
     page_title="Coin Metrics Stablecoin Dashboard",
-    page_icon="🏂",
+    page_icon="💵",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-altair.themes.enable("dark")
 # st.title("Coin Metrics Stablecoin Dashboard")
 col1, col2 = st.columns([20, 10])
 with col1:
     st.title('Coin Metrics Stablecoin Dashboard', anchor="center")
 with col2:
-    st.image('cm-dark-wordmark@2x.png', width=250)
+    st.text("")
+    st.text("")
+    st.image('cm-dark-wordmark@2x.png', width='auto', use_column_width=True)
 
 # %%
 # data fetching and processing 
@@ -49,84 +48,154 @@ with open("cm-dark-symbol@2x.png", "rb") as image_file:
     encoded_image = base64.b64encode(image_file.read()).decode()
 watermark_image = f"data:image/png;base64,{encoded_image}"
 
-def add_images_to_figure(fig):
-    fig.add_layout_image(
-        dict(
-            source=wordmark_image,
-            xref="paper", yref="paper",
-            x=1, y=1.125,
-            sizex=0.2, sizey=0.2,
-            xanchor="right", yanchor="bottom",
-            sizing='contain'
-        )
-    )
+with open("cm-light-combination@2x.png", "rb") as image_file:
+    encoded_image = base64.b64encode(image_file.read()).decode()
+light_combo_image = f"data:image/png;base64,{encoded_image}"
 
-    fig.add_layout_image(
-        dict(
-            source=watermark_image,
-            xref="paper", yref="paper",
-            x=0.8, y=0.3,
-            sizex=0.4, sizey=0.4,
-            xanchor="center", yanchor="middle",
-            opacity=0.5
+
+def title_format(text, font_family="Lato, sans-serif", weight="bold", size=24):
+    return {
+        "text": f"<b>{text}</b>",
+        "font": {"family": font_family, "weight": weight, "size": size},
+    }
+
+@st.cache_resource
+def get_engine(db_url):
+    return create_engine(db_url)
+
+def add_images_to_figure(fig, light=False):
+    # fig.add_layout_image(
+    #     dict(
+    #         source=wordmark_image,
+    #         xref="paper", yref="paper",
+    #         x=1, y=1.125,
+    #         sizex=0.2, sizey=0.2,
+    #         xanchor="right", yanchor="bottom",
+    #         sizing='contain'
+    #     )
+    # )
+    if light:
+        fig.add_layout_image(
+            dict(
+                source=light_combo_image,
+                xref="paper", yref="paper",
+                x=0.8, y=0.35,
+                sizex=0.5, sizey=0.5,
+                xanchor="center", yanchor="middle",
+                opacity=0.35
+            )
         )
-    )
+    else:
+        fig.add_layout_image(
+            dict(
+                source=watermark_image,
+                xref="paper", yref="paper",
+                x=0.8, y=0.3,
+                sizex=0.4, sizey=0.4,
+                xanchor="center", yanchor="middle",
+                opacity=0.5
+            )
+        )
     return fig
     
 # def lato bold title:
 
 @st.cache_data
-def fetch_stablecoin_supply(start_time="2019-01-01", end_time="2024-05-13") -> pd.DataFrame:
+def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataFrame:
     metrics = ["SplyCur"]
     return client.get_asset_metrics(
-        assets=main_api_stablecoin_assets, 
-        metrics=metrics, 
-        start_time=start_time, 
-        end_time=end_time, 
-        frequency="1d").to_dataframe()
+        assets=main_api_stablecoin_assets,
+        metrics=metrics,
+        start_time=start_time,
+        end_time=end_time,
+        frequency="1d",
+    ).to_dataframe()
+
 
 @st.cache_data
-def fetch_stablecoin_transfer_value(start_time="2019-01-01", end_time="2024-05-13") -> pd.DataFrame:
+def fetch_stablecoin_transfer_value(start_time="2019-01-01", end_time=TODAY) -> pd.DataFrame:
     metrics = ["TxTfrValAdjUSD"]
     return client.get_asset_metrics(
-        assets=main_api_stablecoin_assets, 
-        metrics=metrics, 
-        start_time=start_time, 
-        end_time=end_time, 
-        frequency="1d").to_dataframe()
+        assets=main_api_stablecoin_assets,
+        metrics=metrics,
+        start_time=start_time,
+        end_time=end_time,
+        frequency="1d",
+    ).to_dataframe()
+
 
 @st.cache_data
-def fetch_act_balances(start_time="2019-01-01", end_time="2024-05-13"):
-    asset_list=['usdc', 'usdt_eth', 'usdt_trx', #'usdt_sol', 'usdc_sol', 
-                'dai', 'busd', 'gusd', 'husd', 'pax', 'sai', 'tusd', 'usdk']
-    metric_list=["AdrBalNtv0.1Cnt", "AdrBalNtv1Cnt", "AdrBalNtv100Cnt", "AdrBalNtv1KCnt", 
-                 "AdrBalNtv10KCnt", "AdrBalNtv100KCnt", "AdrBalNtv1MCnt"],
+def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
+    asset_list=[
+        'usdc', 'usdt_eth', 'usdt_trx', #'usdt_sol', 'usdc_sol', 
+        'dai', 'busd', 'gusd', 'husd', 'pax', 'sai', 'tusd', 'usdk']
+    metric_list = [
+            "AdrBalNtv0.1Cnt",
+            "AdrBalNtv1Cnt",
+            "AdrBalNtv100Cnt",
+            "AdrBalNtv1KCnt",
+            "AdrBalNtv10KCnt",
+            "AdrBalNtv100KCnt",
+            "AdrBalNtv1MCnt",
+        ]
     return client.get_asset_metrics(
-        assets=asset_list, 
-        metrics=metric_list[0], 
-        start_time=start_time, 
-        end_time=end_time, 
-        frequency="1d"
-        ).to_dataframe()
+        assets=asset_list,
+        metrics=metric_list,
+        start_time=start_time,
+        end_time=end_time,
+        frequency="1d",
+    ).to_dataframe()
 
 @st.cache_data
-def fetch_transfer_ab(start_time="2019-01-01", end_time="2024-05-13"):
-    asset_list=['usdc', 'usdt_eth', 'usdt_trx', #'usdt_sol', 'usdc_sol', 
-            'busd', 'husd', 'pax']
-    metric_list=["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv",
-                 "TxTfrValBelUSD100Ntv"],
+def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
+    asset_list = [
+        "usdc", "usdt_eth", "usdt_trx",  #'usdt_sol', 'usdc_sol',
+        "busd", "husd", "pax",
+    ]
+    metric_list = [
+            "TxTfrValBelUSD10kNtv",
+            "TxTfrValBelUSD1kNtv",
+            "TxTfrValBelUSD500Ntv",
+            "TxTfrValBelUSD100Ntv",
+        ]
+    
     return client.get_asset_metrics(
-        assets=asset_list, 
-        metrics=metric_list[0], 
-        start_time=start_time, 
-        end_time=end_time, 
-        frequency="1d"
-        ).to_dataframe()
+        assets=asset_list,
+        metrics=metric_list,
+        start_time=start_time,
+        end_time=end_time,
+        frequency="1d",
+    ).to_dataframe()
+
+
+@st.cache_data
+def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
+    md_asset_list = [
+        "usdc", "usdt", "cusd", "fdusd", "gusd", "husd",
+        "ousd", "pyusd", "susd", "usdd",
+    ]
+    metric_list = [
+        "volatility_realized_usd_rolling_7d",
+        "volume_reported_future_usd_1d",
+        "volume_trusted_spot_usd_1d",
+    ]
+    return (
+        client.get_asset_metrics(
+            assets=md_asset_list,
+            metrics=metric_list,
+            start_time=start_time,
+            end_time=end_time,
+            frequency="1d",
+        )
+        .parallel()
+        .to_dataframe()
+    )
+
 
 # Read in the data 
 
-all_tab, dist_tab, heat_tab, md_tab = st.tabs(
-    ["All", "Distribution", "Time Zone Activity", "Market Data"]
+all_tab, dist_tab, heat_tab, md_tab, adop_tab = st.tabs(
+    ["All", "Distribution", "Time Zone Activity", "Market Data", "Adoption"]
 )
 
 with all_tab:
@@ -154,23 +223,24 @@ with all_tab:
 
     for i, column in enumerate(pivot_df.columns):
         fig.add_trace(go.Scatter(
-            x=pivot_df.index, y=pivot_df[column],
+            x=pivot_df.index, y=pivot_df[column].div(1e9),
             mode='lines', stackgroup='one', 
             name=column, line=dict(width=0.5),
-            fill='tonexty', line_color=colors[i % len(colors)]  
+            fill='tonexty', line_color=colors[i % len(colors)],
         ))
 
     # Update layout to add titles and axis labels
     fig.update_layout(
-        title={
-            "text": f"<b>Stablecoin Supply by Asset</b>",
-            "font": {"family": "Lato, sans-serif", "weight": "bold", "size": 24},
-        },
+        title=title_format("Stablecoin Supply by Asset"),
         xaxis_title="",
         yaxis_title="Supply (Native Units)",
         legend_title="Stablecoin",
         xaxis=dict(type="date"),
-        yaxis=dict(tickformat=","),
+        yaxis={
+                "tickformat":"$,.0f",
+                "ticks":"outside",
+                "ticksuffix":"B"
+        },
         font=dict(family="Lato, sans-serif"),
     )
 
@@ -180,13 +250,13 @@ with all_tab:
 
     # STABLECOIN TRANSFER VALUE
     stablecoin_transfer_value = stablecoin_transfer_value.convert_dtypes()
-    stablecoin_transfer_value = stablecoin_transfer_value.applymap(lambda x: float('nan') if pd.isna(x) else x)
+    stablecoin_transfer_value = stablecoin_transfer_value.map(lambda x: float('nan') if pd.isna(x) else x)
     stablecoin_transfer_value['time'] = pd.to_datetime(stablecoin_transfer_value['time'])
     stablecoin_transfer_value['TxTfrValAdjUSD'] = pd.to_numeric(stablecoin_transfer_value['TxTfrValAdjUSD'], errors='coerce').fillna(0)
 
     # Group by 'asset' and resample by month
     stablecoin_transfer_value.set_index('time', inplace=True)
-    monthly_totals = stablecoin_transfer_value.groupby('asset').resample('M')['TxTfrValAdjUSD'].sum()
+    monthly_totals = stablecoin_transfer_value.groupby('asset').resample('ME')['TxTfrValAdjUSD'].sum()
     pivot_data = monthly_totals.unstack(level=0)
     long_format = pivot_data.reset_index().melt(id_vars=['time'], var_name='asset', value_name='TxTfrValAdjUSD')
 
@@ -205,10 +275,7 @@ with all_tab:
 
     # Update layout
     fig.update_layout(
-        title={
-            "text": f"<b>Adjusted Transfer Value by Stablecoin (USD)</b>",
-            "font": {"family": "Lato, sans-serif", "weight": "bold", "size": 24},
-        },
+        title=title_format("Adjusted Transfer Value by Stablecoin (USD)"),
         xaxis_title='Month',
         yaxis_title='Transfer Value (USD)',
         legend_title="Stablecoin",
@@ -253,13 +320,12 @@ with dist_tab:
 
     # Update layout for stacked area plot
     fig1.update_layout(
-        title={
-            'text': f'<b>Distribution of Balance Counts Over Time for ${selected_asset_bal.upper()}</b>',
-            'font': {'family': "Lato, sans-serif", 'weight': 'bold', 'size': 24}
-        },
-        xaxis_title='',
-        yaxis_title='Address Count',
-        legend_title='',
+        title=title_format(
+            f"Distribution of Balance Counts Over Time for ${selected_asset_bal.upper()}"
+        ),
+        xaxis_title="",
+        yaxis_title="Address Count",
+        legend_title="",
         font=dict(family="Lato, sans-serif"),
         # labels={'TxTfrValAdjUSD': 'Transfer Value (USD)', 'time': 'Month'},
     )
@@ -288,8 +354,8 @@ with dist_tab:
     # Filter the DataFrame based on the selected asset
     filtered_transfer_data = transfer_ab_df[transfer_ab_df['asset'] == selected_asset_tfrs]
 
-    # Calculate the total transfer value for each time point
-    filtered_transfer_data['TotalTransferValue'] = filtered_transfer_data[["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv", "TxTfrValBelUSD100Ntv"]].sum(axis=1)
+    # Calculate the total transfer value for each time point using .loc
+    filtered_transfer_data.loc[:, 'TotalTransferValue'] = filtered_transfer_data.loc[:, ["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv", "TxTfrValBelUSD100Ntv"]].sum(axis=1)
 
     # Prepare data for a 100% stacked area plot
     for metric in ["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv", "TxTfrValBelUSD100Ntv"]:
@@ -303,19 +369,14 @@ with dist_tab:
 
     # Update layout for the 100% stacked area plot
     fig2.update_layout(
-        title={
-            "text": f"<b>Time Series of Transfer Values for ${selected_asset_tfrs.upper()} (100% Stacked)</b>",
-            "font": {"family": "Lato, sans-serif", "weight": "bold", "size": 24},
-        },
+        title=title_format(
+            f"Time Series of Transfer Values for ${selected_asset_tfrs.upper()} (100% Stacked)"
+        ),
         xaxis_title="",
         yaxis_title="Percentage of Total Transfer Value",
-        yaxis=dict(
-            tickformat=".0%",
-            ticks="outside",
-            exponentformat='e'
-        ),
+        yaxis=dict(tickformat=".0%", ticks="outside", exponentformat="e"),
         legend_title="",
-        font=dict(family="Lato, sans-serif")
+        font=dict(family="Lato, sans-serif"),
     )
 
     add_images_to_figure(fig2)
@@ -326,11 +387,9 @@ with dist_tab:
 
 
 with heat_tab:
-    db_url = "postgresql+psycopg2://u783hklb3afsoa:p79822135969961cc9dcc7a6456ee0da6a17e0a61fd4166fa53dce6ad5d6fbbbb@cb5ajfjosdpmil.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com:5432/d40qh4sr1em4ok"
-    
     @st.cache_data
     def fetch_heatmap_data(asset_name, start_date, end_date, db_url):
-        engine = create_engine(db_url)
+        engine = get_engine(db_url)
         query = f"""
         SELECT * FROM heatmap_data
         WHERE asset_name = '{asset_name}'
@@ -338,7 +397,7 @@ with heat_tab:
         """
         return pd.read_sql(query, engine)
     
-    def plot_heatmaps(dfs):
+    def plot_heatmaps(dfs, data_type="tx_count"):
         # Define trading hours for NYSE, HKSE, and LSE in UTC (24-hour format)
         trading_hours = {
             'NYSE': {'start': 14, 'end': 21},  # New York Stock Exchange: 9:00-16:00 EST, converted to UTC
@@ -348,19 +407,17 @@ with heat_tab:
         
         for df in dfs:
             fig = go.Figure(data=go.Heatmap(
-                z=df.tx_count,
+                z=df[data_type],
                 x=df.day,
                 y=df.hour,
-                colorscale='plasma'
+                colorscale='plasma',
+                hovertemplate='Date: %{x}<br>Hour: %{y}:00<br>Value: %{z}<extra></extra>'
             ))
             
             fig.update_layout(
-                title={
-                    "text": f"<b>${df.iloc[1].asset_name.upper()} Tx. Count Activity</b>",
-                    "font": {"family": "Lato, sans-serif", "weight": "bold", "size": 24},
-                },
+                title=title_format(f"${df.iloc[1].asset_name.upper()} Tx. Count Activity"),
                 xaxis_title='',
-                yaxis_title='Hour of Day',
+                yaxis_title='Hour of Day (UTC)',
                 yaxis=dict(tickmode='array', tickvals=list(range(24)), ticktext=[f"{hour:02d}:00" for hour in range(24)]),
                 font=dict(family="Lato, sans-serif"),
             )
@@ -380,33 +437,132 @@ with heat_tab:
                     xref='paper', yref='y'
                 )
                 fig.add_annotation(
-                    x=0.94, y=hours['start'], text=f"{market} open", showarrow=False,
+                    x=0.01, y=hours['start'], text=f"{market} open", showarrow=False,
                     xref='paper', yref='y', xanchor='left', yanchor='bottom', font=dict(size=8, color='white')
                 )
                 fig.add_annotation(
-                    x=0.94, y=hours['end'], text=f"{market} close", showarrow=False,
+                    x=0.01, y=hours['end'], text=f"{market} close", showarrow=False,
                     xref='paper', yref='y', xanchor='left', yanchor='top', font=dict(size=8, color='white')
                 )
-            add_images_to_figure(fig)
+            add_images_to_figure(fig, light=True)
             st.plotly_chart(fig, use_container_width=True)
 
-    selected_heat_stables = st.multiselect(
-        label="Select stablecoins",
-        options=[
-            "dai",
-            "eurc_eth",
-            "gusd",
-            "pax",
-            "pyusd_eth",
-            "usdc",
-            "usdc_trx",
-            "usdt_eth",
-            "usdt_trx",
-            "usdc_avaxc",
-            "usdt_avaxc",
-        ],
-    )
+    col1, col2 = st.columns(2)
 
-    if selected_heat_stables:
-        heatmap_data = [fetch_heatmap_data(asset_name=asset, start_date="2024-05-01", end_date="2024-05-14", db_url=db_url) for asset in selected_heat_stables]
-        plot_heatmaps(heatmap_data)
+    with col1:
+        selected_heat_stables = st.multiselect(
+            label="Select stablecoins:",
+            options=[
+                "dai",
+                "eurc_eth",
+                "gusd",
+                "pax",
+                "pyusd_eth",
+                "usdc",
+                "usdc_trx",
+                "usdt_eth",
+                "usdt_trx",
+                "usdc_avaxc",
+                "usdt_avaxc",
+            ],
+            default=["usdc", "usdt_eth", "usdt_trx"],
+        )
+
+    with col2:
+        selected_heat_data_type = st.selectbox(
+            label="Select data type:",
+            options=['Transaction Count', 'Cumulative Change'],
+            index=0,
+            key='selected_heat_data_type'
+        )
+    date_selection = st.date_input(
+        "Select date range",
+        value=(pd.to_datetime("2024-05-01"), pd.to_datetime("2024-05-14")),
+        min_value=pd.to_datetime("2024-04-01"),
+        max_value=pd.to_datetime("2024-05-14"),
+        format="YYYY/MM/DD"
+    )
+    
+    if len(date_selection) != 2:
+        st.error("Please select both start and end dates.")
+    else:
+        select_start_date, select_end_date = date_selection
+        if select_start_date > select_end_date:
+            st.error("Start date cannot be after end date.")
+        elif (select_end_date - select_start_date).days > 31:
+            st.error("Date range cannot exceed 31 days.")
+        else:
+            # Update charts if conditions are met
+            selected_heat_data_type = st.session_state.get('selected_heat_data_type', 'Transaction Count')
+            heatmap_data = [fetch_heatmap_data(asset_name=asset, start_date=select_start_date, end_date=select_end_date, db_url=DB_URL) for asset in selected_heat_stables]
+            if selected_heat_data_type == 'Transaction Count':
+                plot_heatmaps(heatmap_data, data_type='tx_count')
+            elif selected_heat_data_type == 'Cumulative Change':
+                plot_heatmaps(heatmap_data, data_type='absolute_cumulative_change')
+
+
+with md_tab:
+    st.subheader("Market Data Metrics")
+
+    # Fetch market data
+    market_data = fetch_md()
+
+    # Volatility Realized USD Rolling 7D
+    volatility_data = market_data.pivot(index='time', columns='asset', values='volatility_realized_usd_rolling_7d').fillna(0)
+    fig_volatility = go.Figure()
+    for asset in volatility_data.columns:
+        fig_volatility.add_trace(go.Scatter(
+            x=volatility_data.index, y=volatility_data[asset],
+            mode='lines', name=asset, opacity=1
+        ))
+    fig_volatility.update_layout(
+        title=title_format("Volatility Realized USD Rolling 7D"),
+        xaxis_title="",
+        yaxis_title="Volatility",
+        legend_title="Asset",
+        yaxis=dict(ticksuffix="%")
+    )
+    add_images_to_figure(fig_volatility)
+    st.plotly_chart(fig_volatility, use_container_width=True)
+
+    # Volume Trusted Spot USD 1D
+    volume_spot_data = market_data.pivot(index='time', columns='asset', values='volume_trusted_spot_usd_1d').fillna(0)
+    fig_volume_spot = go.Figure()
+    for asset in volume_spot_data.columns:
+        fig_volume_spot.add_trace(go.Scatter(
+            x=volume_spot_data.index, y=volume_spot_data[asset],
+            mode='lines', name=asset, opacity=1
+        ))
+    fig_volume_spot.update_layout(
+        title=title_format("Volume Trusted Spot"),
+        xaxis_title="",
+        yaxis_title="Volume USD",
+        legend_title="Asset",
+        yaxis=dict(tickprefix="$")
+    )
+    add_images_to_figure(fig_volume_spot)
+    st.plotly_chart(fig_volume_spot, use_container_width=True)
+
+    # Volume Reported Future USD 1D
+    volume_future_data = market_data.pivot(index='time', columns='asset', values='volume_reported_future_usd_1d').fillna(0)
+    fig_volume_future = go.Figure()
+    for asset in volume_future_data.columns:
+        fig_volume_future.add_trace(go.Scatter(
+            x=volume_future_data.index, y=volume_future_data[asset],
+            mode='lines', name=asset, opacity=1
+        ))
+    fig_volume_future.update_layout(
+        title=title_format("Volume Reported Future"),
+        xaxis_title="",
+        yaxis_title="Volume USD",
+        legend_title="Asset",
+        yaxis=dict(tickprefix="$")
+    )
+    add_images_to_figure(fig_volume_future)
+    st.plotly_chart(fig_volume_future, use_container_width=True)
+
+
+with adop_tab:
+    st.subheader("median/average transfer value")
+    st.subheader("daily active addresses")
+    st.subheader("velocity")
