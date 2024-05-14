@@ -10,6 +10,7 @@ from plotly.subplots import make_subplots
 import plotly.graph_objects as go
 from datetime import date, datetime, time
 import numpy as np
+from sqlalchemy import create_engine
 
 import base64
 
@@ -24,7 +25,13 @@ st.set_page_config(
 )
 
 altair.themes.enable("dark")
-st.title("Coin Metrics Stablecoin Dashboard")
+# st.title("Coin Metrics Stablecoin Dashboard")
+col1, col2 = st.columns([20, 10])
+with col1:
+    st.title('Coin Metrics Stablecoin Dashboard', anchor="center")
+with col2:
+    st.image('cm-dark-wordmark@2x.png', width=250)
+
 # %%
 # data fetching and processing 
 # usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
@@ -47,9 +54,10 @@ def add_images_to_figure(fig):
         dict(
             source=wordmark_image,
             xref="paper", yref="paper",
-            x=1, y=1.05,
+            x=1, y=1.125,
             sizex=0.2, sizey=0.2,
-            xanchor="right", yanchor="bottom"
+            xanchor="right", yanchor="bottom",
+            sizing='contain'
         )
     )
 
@@ -186,9 +194,14 @@ with all_tab:
     colors = px.colors.qualitative.Plotly
 
     # Create the Plotly bar chart
-    fig = px.bar(long_format, x='time', y='TxTfrValAdjUSD', color='asset', 
-                labels={'TxTfrValAdjUSD': 'Transfer Value (USD)', 'time': 'Month'},
-                color_discrete_sequence=colors)
+    fig = px.bar(
+        long_format,
+        x="time",
+        y="TxTfrValAdjUSD",
+        color="asset",
+        labels={"TxTfrValAdjUSD": "Transfer Value (USD)", "time": "Month"},
+        color_discrete_sequence=colors,
+    )
 
     # Update layout
     fig.update_layout(
@@ -203,7 +216,6 @@ with all_tab:
         yaxis=dict(
             tickformat="$,.0f",
             ticks="outside",
-            tickprefix="$",
             exponentformat='e'
         ),
         bargap=0.2,
@@ -219,7 +231,7 @@ with dist_tab:
     transfer_ab_df = fetch_transfer_ab()
 
     # Convert 'time' to datetime and set as index
-    # active_balances_df.set_index('time', inplace=True)
+    active_balances_df.set_index('time', inplace=True)
 
     # Streamlit widget for asset selection
     selected_asset_bal = st.selectbox(
@@ -249,13 +261,14 @@ with dist_tab:
         yaxis_title='Address Count',
         legend_title='',
         font=dict(family="Lato, sans-serif"),
-        
+        # labels={'TxTfrValAdjUSD': 'Transfer Value (USD)', 'time': 'Month'},
     )
 
     add_images_to_figure(fig1)
 
     # Display the first plot in Streamlit
     st.plotly_chart(fig1, use_container_width=True)
+    st.caption("Source: Coin Metrics Network Data")
     
     # Streamlit widget for asset selection
     selected_asset_tfrs = st.selectbox(
@@ -282,7 +295,7 @@ with dist_tab:
     for metric in ["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv", "TxTfrValBelUSD100Ntv"]:
         fig2.add_trace(go.Scatter(
             x=filtered_transfer_data.index, 
-            y=(filtered_transfer_data[metric] / filtered_transfer_data['TotalTransferValue']) * 100, 
+            y=(filtered_transfer_data[metric] / filtered_transfer_data['TotalTransferValue']), 
             mode='lines', 
             name=metric, 
             stackgroup='one'
@@ -296,6 +309,11 @@ with dist_tab:
         },
         xaxis_title="",
         yaxis_title="Percentage of Total Transfer Value",
+        yaxis=dict(
+            tickformat=".0%",
+            ticks="outside",
+            exponentformat='e'
+        ),
         legend_title="",
         font=dict(family="Lato, sans-serif")
     )
@@ -304,5 +322,91 @@ with dist_tab:
 
     # Display the second plot in Streamlit
     st.plotly_chart(fig2, use_container_width=True)
+    st.caption("Source: Coin Metrics Network Data")
 
-# %%
+
+with heat_tab:
+    db_url = "postgresql+psycopg2://u783hklb3afsoa:p79822135969961cc9dcc7a6456ee0da6a17e0a61fd4166fa53dce6ad5d6fbbbb@cb5ajfjosdpmil.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com:5432/d40qh4sr1em4ok"
+    
+    @st.cache_data
+    def fetch_heatmap_data(asset_name, start_date, end_date, db_url):
+        engine = create_engine(db_url)
+        query = f"""
+        SELECT * FROM heatmap_data
+        WHERE asset_name = '{asset_name}'
+        AND day BETWEEN '{start_date}' AND '{end_date}'
+        """
+        return pd.read_sql(query, engine)
+    
+    def plot_heatmaps(dfs):
+        # Define trading hours for NYSE, HKSE, and LSE in UTC (24-hour format)
+        trading_hours = {
+            'NYSE': {'start': 14, 'end': 21},  # New York Stock Exchange: 9:00-16:00 EST, converted to UTC
+            'HKSE': {'start': 1, 'end': 8},    # Hong Kong Stock Exchange: 9:00-16:00 HKT, converted to UTC
+            'LSE': {'start': 8, 'end': 16},    # London Stock Exchange: 8:00-16:00 GMT, no conversion needed
+        }
+        
+        for df in dfs:
+            fig = go.Figure(data=go.Heatmap(
+                z=df.tx_count,
+                x=df.day,
+                y=df.hour,
+                colorscale='plasma'
+            ))
+            
+            fig.update_layout(
+                title={
+                    "text": f"<b>${df.iloc[1].asset_name.upper()} Tx. Count Activity</b>",
+                    "font": {"family": "Lato, sans-serif", "weight": "bold", "size": 24},
+                },
+                xaxis_title='',
+                yaxis_title='Hour of Day',
+                yaxis=dict(tickmode='array', tickvals=list(range(24)), ticktext=[f"{hour:02d}:00" for hour in range(24)]),
+                font=dict(family="Lato, sans-serif"),
+            )
+            
+            # Add horizontal lines for trading hours and label them on the right hand side of the chart
+            for market, hours in trading_hours.items():
+                fig.add_shape(
+                    type="line",
+                    x0=0, x1=1, y0=hours['start'], y1=hours['start'],
+                    line=dict(color="white", width=1, dash="dash"),
+                    xref='paper', yref='y'
+                )
+                fig.add_shape(
+                    type="line",
+                    x0=0, x1=1, y0=hours['end'], y1=hours['end'],
+                    line=dict(color="white", width=1, dash="dash"),
+                    xref='paper', yref='y'
+                )
+                fig.add_annotation(
+                    x=0.94, y=hours['start'], text=f"{market} open", showarrow=False,
+                    xref='paper', yref='y', xanchor='left', yanchor='bottom', font=dict(size=8, color='white')
+                )
+                fig.add_annotation(
+                    x=0.94, y=hours['end'], text=f"{market} close", showarrow=False,
+                    xref='paper', yref='y', xanchor='left', yanchor='top', font=dict(size=8, color='white')
+                )
+            add_images_to_figure(fig)
+            st.plotly_chart(fig, use_container_width=True)
+
+    selected_heat_stables = st.multiselect(
+        label="Select stablecoins",
+        options=[
+            "dai",
+            "eurc_eth",
+            "gusd",
+            "pax",
+            "pyusd_eth",
+            "usdc",
+            "usdc_trx",
+            "usdt_eth",
+            "usdt_trx",
+            "usdc_avaxc",
+            "usdt_avaxc",
+        ],
+    )
+
+    if selected_heat_stables:
+        heatmap_data = [fetch_heatmap_data(asset_name=asset, start_date="2024-05-01", end_date="2024-05-14", db_url=db_url) for asset in selected_heat_stables]
+        plot_heatmaps(heatmap_data)
