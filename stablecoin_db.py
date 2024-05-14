@@ -10,13 +10,8 @@ from plotly.subplots import make_subplots
 import plotly.graph_objects as go
 from datetime import date, datetime, time
 import numpy as np
-from matplotlib import pyplot as plt
-import matplotlib as mpl
-from matplotlib.offsetbox import OffsetImage, AnnotationBbox
-from matplotlib.ticker import FuncFormatter
-import matplotlib.ticker as mtick
-import psycopg2
-#from sqlalchemy import create_engine
+
+import base64
 
 from coinmetrics.api_client import CoinMetricsClient
 client = CoinMetricsClient("mpiia0rX395GvaX7ilz1")
@@ -38,6 +33,39 @@ main_api_stablecoin_assets = ['usdc', 'usdc_sol', 'usdt_eth', 'usdt_trx', 'usdt_
                               'dai', 'busd', 'gusd', 'husd', 'pax', 'sai', 'tusd', 'usdk']
 # staging_api_stablecoin_assets = ['usdc_avax', 'usdt_avax', 'tusd_avax', 'pyusd_eth', 
 #                                  'eurcv_eth', 'eurc_eth', 'usdc_trx']
+# Preload images in the global context
+with open("cm-dark-wordmark@2x.png", "rb") as image_file:
+    encoded_image = base64.b64encode(image_file.read()).decode()
+wordmark_image = f"data:image/png;base64,{encoded_image}"
+
+with open("cm-dark-symbol@2x.png", "rb") as image_file:
+    encoded_image = base64.b64encode(image_file.read()).decode()
+watermark_image = f"data:image/png;base64,{encoded_image}"
+
+def add_images_to_figure(fig):
+    fig.add_layout_image(
+        dict(
+            source=wordmark_image,
+            xref="paper", yref="paper",
+            x=1, y=1.05,
+            sizex=0.2, sizey=0.2,
+            xanchor="right", yanchor="bottom"
+        )
+    )
+
+    fig.add_layout_image(
+        dict(
+            source=watermark_image,
+            xref="paper", yref="paper",
+            x=0.8, y=0.3,
+            sizex=0.4, sizey=0.4,
+            xanchor="center", yanchor="middle",
+            opacity=0.5
+        )
+    )
+    return fig
+    
+# def lato bold title:
 
 @st.cache_data
 def fetch_stablecoin_supply(start_time="2019-01-01", end_time="2024-05-13") -> pd.DataFrame:
@@ -73,11 +101,27 @@ def fetch_act_balances(start_time="2019-01-01", end_time="2024-05-13"):
         frequency="1d"
         ).to_dataframe()
 
+@st.cache_data
+def fetch_transfer_ab(start_time="2019-01-01", end_time="2024-05-13"):
+    asset_list=['usdc', 'usdt_eth', 'usdt_trx', #'usdt_sol', 'usdc_sol', 
+            'busd', 'husd', 'pax']
+    metric_list=["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv",
+                 "TxTfrValBelUSD100Ntv"],
+    return client.get_asset_metrics(
+        assets=asset_list, 
+        metrics=metric_list[0], 
+        start_time=start_time, 
+        end_time=end_time, 
+        frequency="1d"
+        ).to_dataframe()
+
 # Read in the data 
 
-tab1, tab2, tab3 = st.tabs(['All', 'Distribution', 'Market Data'])
+all_tab, dist_tab, heat_tab, md_tab = st.tabs(
+    ["All", "Distribution", "Time Zone Activity", "Market Data"]
+)
 
-with tab1:
+with all_tab:
     stablecoin_supply = fetch_stablecoin_supply()
     stablecoin_transfer_value = fetch_stablecoin_transfer_value()
 
@@ -110,11 +154,19 @@ with tab1:
 
     # Update layout to add titles and axis labels
     fig.update_layout(
-        title='Stablecoin Supply by Asset',
-        xaxis_title='Time', yaxis_title='Supply (Native Units)',
-        legend_title='Stablecoin',
-        xaxis=dict(type='date'), yaxis=dict(tickformat=",")
+        title={
+            "text": f"<b>Stablecoin Supply by Asset</b>",
+            "font": {"family": "Lato, sans-serif", "weight": "bold", "size": 24},
+        },
+        xaxis_title="",
+        yaxis_title="Supply (Native Units)",
+        legend_title="Stablecoin",
+        xaxis=dict(type="date"),
+        yaxis=dict(tickformat=","),
+        font=dict(family="Lato, sans-serif"),
     )
+
+    add_images_to_figure(fig)
 
     st.plotly_chart(fig, use_container_width=True) 
 
@@ -136,11 +188,14 @@ with tab1:
     # Create the Plotly bar chart
     fig = px.bar(long_format, x='time', y='TxTfrValAdjUSD', color='asset', 
                 labels={'TxTfrValAdjUSD': 'Transfer Value (USD)', 'time': 'Month'},
-                title='Adjusted Transfer Value by Stablecoin (USD)',
                 color_discrete_sequence=colors)
 
     # Update layout
     fig.update_layout(
+        title={
+            "text": f"<b>Adjusted Transfer Value by Stablecoin (USD)</b>",
+            "font": {"family": "Lato, sans-serif", "weight": "bold", "size": 24},
+        },
         xaxis_title='Month',
         yaxis_title='Transfer Value (USD)',
         legend_title="Stablecoin",
@@ -151,37 +206,103 @@ with tab1:
             tickprefix="$",
             exponentformat='e'
         ),
-        bargap=0.2
+        bargap=0.2,
+        font=dict(family="Lato, sans-serif")
     )
+
+    add_images_to_figure(fig)
+
     st.plotly_chart(fig, use_container_width=True)
 
-with tab2:
-    active_balances = fetch_act_balances()
+with dist_tab:
+    active_balances_df = fetch_act_balances()
+    transfer_ab_df = fetch_transfer_ab()
 
     # Convert 'time' to datetime and set as index
-    active_balances.set_index('time', inplace=True)
-
-    # Generate a list of unique assets for the dropdown
-    assets_list = active_balances['asset'].unique()
+    # active_balances_df.set_index('time', inplace=True)
 
     # Streamlit widget for asset selection
-    selected_asset = st.selectbox('Select an asset:', assets_list, format_func=str.upper)
+    selected_asset_bal = st.selectbox(
+        "Select an asset:",
+        active_balances_df["asset"].unique(),
+        index=7,
+        format_func=str.upper,
+    )
 
     # Filter the DataFrame based on the selected asset
-    filtered_data = active_balances[active_balances['asset'] == selected_asset]
+    filtered_data = active_balances_df[active_balances_df['asset'] == selected_asset_bal]
 
-    # Plotting
-    fig = go.Figure()
+    # Plotting the first plot
+    fig1 = go.Figure()
 
     # Prepare data for stacked area plot
     for metric in ["AdrBalNtv0.1Cnt", "AdrBalNtv1Cnt", "AdrBalNtv100Cnt", "AdrBalNtv1KCnt", "AdrBalNtv10KCnt", "AdrBalNtv100KCnt", "AdrBalNtv1MCnt"]:
-        fig.add_trace(go.Scatter(x=filtered_data.index, y=filtered_data[metric], mode='lines', name=metric, stackgroup='one'))
+        fig1.add_trace(go.Scatter(x=filtered_data.index, y=filtered_data[metric], mode='lines', name=metric, stackgroup='one'))
 
     # Update layout for stacked area plot
-    fig.update_layout(title=f'Distribution of Balance Counts Over Time for {selected_asset}',
-                    xaxis_title='Time',
-                    yaxis_title='Count',
-                    legend_title='Balance Metric')
+    fig1.update_layout(
+        title={
+            'text': f'<b>Distribution of Balance Counts Over Time for ${selected_asset_bal.upper()}</b>',
+            'font': {'family': "Lato, sans-serif", 'weight': 'bold', 'size': 24}
+        },
+        xaxis_title='',
+        yaxis_title='Address Count',
+        legend_title='',
+        font=dict(family="Lato, sans-serif"),
+        
+    )
 
-    # Display the plot in Streamlit
-    st.plotly_chart(fig, use_container_width=True)
+    add_images_to_figure(fig1)
+
+    # Display the first plot in Streamlit
+    st.plotly_chart(fig1, use_container_width=True)
+    
+    # Streamlit widget for asset selection
+    selected_asset_tfrs = st.selectbox(
+        "Select an asset:",
+        transfer_ab_df["asset"].unique(),
+        index=3,
+        format_func=str.upper,
+    )
+
+    # Plotting the second plot using transfer_ab_df
+    fig2 = go.Figure()
+
+    # Convert 'time' to datetime and set as index for transfer_ab_df
+    transfer_ab_df['time'] = pd.to_datetime(transfer_ab_df['time'])
+    transfer_ab_df.set_index('time', inplace=True)
+
+    # Filter the DataFrame based on the selected asset
+    filtered_transfer_data = transfer_ab_df[transfer_ab_df['asset'] == selected_asset_tfrs]
+
+    # Calculate the total transfer value for each time point
+    filtered_transfer_data['TotalTransferValue'] = filtered_transfer_data[["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv", "TxTfrValBelUSD100Ntv"]].sum(axis=1)
+
+    # Prepare data for a 100% stacked area plot
+    for metric in ["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv", "TxTfrValBelUSD100Ntv"]:
+        fig2.add_trace(go.Scatter(
+            x=filtered_transfer_data.index, 
+            y=(filtered_transfer_data[metric] / filtered_transfer_data['TotalTransferValue']) * 100, 
+            mode='lines', 
+            name=metric, 
+            stackgroup='one'
+        ))
+
+    # Update layout for the 100% stacked area plot
+    fig2.update_layout(
+        title={
+            "text": f"<b>Time Series of Transfer Values for ${selected_asset_tfrs.upper()} (100% Stacked)</b>",
+            "font": {"family": "Lato, sans-serif", "weight": "bold", "size": 24},
+        },
+        xaxis_title="",
+        yaxis_title="Percentage of Total Transfer Value",
+        legend_title="",
+        font=dict(family="Lato, sans-serif")
+    )
+
+    add_images_to_figure(fig2)
+
+    # Display the second plot in Streamlit
+    st.plotly_chart(fig2, use_container_width=True)
+
+# %%
