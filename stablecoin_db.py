@@ -34,12 +34,9 @@ with col2:
     st.image('cm-dark-wordmark@2x.png', width='auto', use_column_width=True)
 
 # %%
-# data fetching and processing 
+# [ ] TODO
 # usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
 
-
-# staging_api_stablecoin_assets = ['usdc_avax', 'usdt_avax', 'tusd_avax', 'pyusd_eth', 
-#                                  'eurcv_eth', 'eurc_eth', 'usdc_trx']
 # Preload images in the global context
 with open("cm-dark-wordmark@2x.png", "rb") as image_file:
     encoded_image = base64.b64encode(image_file.read()).decode()
@@ -122,7 +119,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd",
-        "usdk",
+        "usdk", 'pyusd_eth', 
     ]
     metrics = ["SplyCur"]
     return (
@@ -282,8 +279,8 @@ def fetch_data_concurrently():
 with st.spinner("Fetching data..."):
     st.session_state['data'] = fetch_data_concurrently()
     
-all_tab, dist_tab, heat_tab, md_tab, adop_tab = st.tabs(
-    ["All", "Distribution", "Time Zone Activity", "Market Data", "Adoption"]
+all_tab, dist_tab, heat_tab, md_tab, adop_tab, about_tab = st.tabs(
+    ["All", "Distribution", "Time Zone Activity", "Market Data", "Adoption", "About"]
 )
 
 with all_tab:
@@ -526,7 +523,7 @@ with heat_tab:
                 title=title_format(f"${df.iloc[1].asset_name.upper()} Tx. Count Activity"),
                 xaxis_title='',
                 yaxis_title='Hour of Day (UTC)',
-                yaxis=dict(tickmode='array', tickvals=list(range(24)), ticktext=[f"{hour:02d}:00" for hour in range(24)]),
+                yaxis=dict(tickmode='array', tickvals=list(range(24)), ticktext=[f"{hour:02d}:00" for hour in range(24)], autorange="reversed"),
                 font=dict(family="Lato, sans-serif"),
             )
             
@@ -587,8 +584,8 @@ with heat_tab:
     date_selection = st.date_input(
         "Select date range",
         value=(pd.to_datetime("2024-05-01"), pd.to_datetime("2024-05-14")),
-        min_value=pd.to_datetime("2024-04-01"),
-        max_value=pd.to_datetime("2024-05-14"),
+        min_value=pd.to_datetime("2023-01-01"),
+        max_value=pd.to_datetime("2024-05-15"),
         format="YYYY/MM/DD"
     )
     
@@ -676,3 +673,19 @@ with adop_tab:
     st.subheader("median/average transfer value")
     st.subheader("daily active addresses")
     st.subheader("velocity")
+
+with about_tab:
+    st.markdown("### Coin Metrics Network Data")
+    st.write("""
+    Coin Metrics Network Data provides comprehensive and high-fidelity data on various blockchain networks. This data includes metrics such as transaction counts, active addresses, and transfer values, which are crucial for understanding the underlying activity and health of blockchain networks. By leveraging this data, analysts and investors can gain insights into network usage patterns, identify trends, and make informed decisions.
+    """)
+
+    st.markdown("### Coin Metrics Market Data")
+    st.write("""
+    Coin Metrics Market Data offers a detailed view of the trading activity across different cryptocurrency markets. This includes data on spot and futures trading volumes, realized volatility, and other key market indicators. Such data is essential for traders, market makers, and institutional investors who need to track market dynamics, assess liquidity, and manage risk effectively.
+    """)
+
+    st.markdown("### Coin Metrics ATLAS")
+    st.write("""
+    Coin Metrics ATLAS is a powerful tool that provides a unified view of both on-chain and market data. It enables users to perform in-depth analysis by combining network and market metrics, offering a holistic perspective on the cryptocurrency ecosystem. ATLAS is designed to support advanced research, trading strategies, and investment decisions by providing a comprehensive and integrated data platform.
+    """)
