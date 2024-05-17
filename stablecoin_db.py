@@ -81,8 +81,8 @@ def add_images_to_figure(fig, light=False):
         dict(
             source=wordmark_image,
             xref="x domain", yref="y domain",
-            x=1, y=1,
-            sizex=0.2, sizey=0.2,
+            x=1, y=1.05,
+            sizex=0.23, sizey=0.23,
             xanchor="right", yanchor="bottom",
             sizing='contain'
         )
@@ -122,7 +122,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
         "usdk", 'pyusd_eth', 
     ]
     metrics = ["SplyCur"]
-    return (
+    cm_api_supplies = (
         client.get_asset_metrics(
             assets=asset_list,
             metrics=metrics,
@@ -133,6 +133,39 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
         .parallel()
         .to_dataframe()
     )
+
+    with create_engine(DB_URL).connect() as connection:
+        query = """
+            SELECT * FROM stable_supplies
+            AND day BETWEEN '{start_date}' AND '{end_date}'
+            """
+        db_supplies = pd.read_sql(query, connection)
+
+    return (
+        pd.concat([cm_api_supplies, db_supplies], axis=0)
+        .assign(
+            SplyCur=lambda df: np.where(
+                df["SplyCur"].notna(), df["SplyCur"], df["supply"]
+            ),
+            time=lambda df: np.where(
+                df["time"].notna(),
+                df["time"],
+                pd.to_datetime(df["date"]).dt.tz_localize("UTC"),
+            ),
+            network=lambda df: np.where(
+                df["network"].notna(),
+                np.where(
+                    df["network"].str.capitalize() == "Eth",
+                    "Ethereum",
+                    df["network"].str.capitalize(),
+                ),
+                "Ethereum",
+            ),
+            asset=lambda df: np.where(df["asset"].notna(), df["asset"], df["token"]),
+        )
+        .drop(columns=["date", "supply", "token"])
+    )
+
 
 @retry_on_exception()
 @st.cache_data
