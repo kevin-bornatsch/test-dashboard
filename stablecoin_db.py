@@ -337,7 +337,7 @@ with st.spinner("Fetching data..."):
     st.session_state['data'] = fetch_data_concurrently()
     
 all_tab, dist_tab, heat_tab, md_tab, adop_tab, about_tab = st.tabs(
-    ["All", "Distribution", "Time Zone Activity", "Market Data", "Adoption", "About"]
+    ["All", "Balances", "Time Zone Activity", "Market Data", "Adoption", "About"]
 )
 
 with all_tab:
@@ -397,7 +397,7 @@ with all_tab:
         )
     )
 
-    formatted_tether_supply = f"${ethereum_supply['Ethereum'].div(1e9).iloc[-1]:.1f}B"
+    formatted_ethereum_supply = f"${ethereum_supply['Ethereum'].div(1e9).iloc[-1]:.1f}B"
 
     col1, col2, col3 = st.columns(3)
 
@@ -418,7 +418,7 @@ with all_tab:
     with col3:
         st.markdown("#### Ethereum Dominance")
         st.metric(label="Ethereum Network Dominance", 
-                  value=formatted_tether_supply,
+                  value=formatted_ethereum_supply,
                   label_visibility="hidden",
                   delta=f"${ethereum_supply['delta'].div(1e9).iloc[-1]:.2f}B"
                   )
@@ -745,8 +745,8 @@ with heat_tab:
         select_start_date, select_end_date = date_selection
         if select_start_date > select_end_date:
             st.error("Start date cannot be after end date.")
-        elif (select_end_date - select_start_date).days > 31:
-            st.error("Date range cannot exceed 31 days.")
+        elif (select_end_date - select_start_date).months > 3:
+            st.error("Date range cannot exceed 3 months.")
         else:
             # Update charts if conditions are met
             selected_heat_data_type = st.session_state.get('selected_heat_data_type', 'Transaction Count')
