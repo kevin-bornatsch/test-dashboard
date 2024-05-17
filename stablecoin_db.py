@@ -12,6 +12,7 @@ import streamlit as st
 from coinmetrics.api_client import CoinMetricsClient
 from sqlalchemy import create_engine
 from streamlit.runtime.scriptrunner.script_run_context import add_script_run_ctx
+from utils import apply_custom_font
 
 client = CoinMetricsClient("mpiia0rX395GvaX7ilz1")
 TODAY = pd.Timestamp.today().strftime('%Y-%m-%d')
@@ -23,6 +24,7 @@ st.set_page_config(
     layout="centered",
     initial_sidebar_state="expanded"
 )
+apply_custom_font()
 
 # st.title("Coin Metrics Stablecoin Dashboard")
 col1, col2 = st.columns([20, 10])
@@ -114,7 +116,7 @@ def add_images_to_figure(fig, light=False):
 # def lato bold title:
 
 @retry_on_exception()
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataFrame:
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
@@ -135,40 +137,62 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
     )
 
     with create_engine(DB_URL).connect() as connection:
-        query = """
+        query = f"""
             SELECT * FROM stable_supplies
-            AND day BETWEEN '{start_date}' AND '{end_date}'
+            WHERE date BETWEEN '{start_time}' AND '{end_time}'
             """
         db_supplies = pd.read_sql(query, connection)
-
     return (
         pd.concat([cm_api_supplies, db_supplies], axis=0)
         .assign(
             SplyCur=lambda df: np.where(
-                df["SplyCur"].notna(), df["SplyCur"], df["supply"]
-            ),
+                df['SplyCur'].notna(), 
+                df['SplyCur'], 
+                df['supply']
+                ),
             time=lambda df: np.where(
-                df["time"].notna(),
-                df["time"],
-                pd.to_datetime(df["date"]).dt.tz_localize("UTC"),
+                df['time'].notna(), 
+                df['time'], 
+                pd.to_datetime(df['date']).dt.tz_localize('UTC')
+                ),
+            asset=lambda df: np.where(
+                df['asset'].notna(),
+                df['asset'],
+                df['token']
+            ),
+            id=lambda df: np.where(
+                df['network'].isna(),
+                np.where(
+                    ~df['asset'].str.contains("_", na=False),
+                    df['asset'].str.upper() + "_eth",
+                    df['asset'].str.split("_").str[0].str.upper() + "_" +  df['asset'].str.split("_").str[1]
+                ),
+                df['asset'].str.split("_").str[0].str.upper() + "_" + df['network'].str.lower()
             ),
             network=lambda df: np.where(
-                df["network"].notna(),
+                df['network'].notna(),
                 np.where(
-                    df["network"].str.capitalize() == "Eth",
-                    "Ethereum",
-                    df["network"].str.capitalize(),
-                ),
-                "Ethereum",
+                    df['network'].str.capitalize().str.contains('Eth'), 
+                    'Ethereum', 
+                    df['network'].str.capitalize()),
+                np.where(
+                    df['asset'].str.contains("_"),
+                    df['asset'].str.split("_").str[1].replace({'trx': 'Tron', 'sol': 'Solana', 'eth': 'Ethereum', "bsc":"BSC"}),
+                    "Ethereum"
+                )
             ),
-            asset=lambda df: np.where(df["asset"].notna(), df["asset"], df["token"]),
+            pure_asset=lambda df: np.where(
+                df['id'].str.contains("_"),
+                df['id'].str.split("_").str[0],
+                df['id']
+                )
         )
         .drop(columns=["date", "supply", "token"])
     )
 
 
 @retry_on_exception()
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def fetch_stablecoin_transfer_value(start_time="2019-01-01", end_time=TODAY) -> pd.DataFrame:
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
@@ -213,7 +237,7 @@ def fetch_stablecoin_transfer_value(start_time="2019-01-01", end_time=TODAY) -> 
     return long_format
 
 @retry_on_exception()
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
     asset_list=[
         'usdc', 'usdt_eth', 'usdt_trx', #'usdt_sol', 'usdc_sol', 
@@ -240,7 +264,7 @@ def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
     )
 
 @retry_on_exception()
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
     asset_list = [
         "usdc", "usdt_eth", "usdt_trx",  #'usdt_sol', 'usdc_sol',
@@ -266,7 +290,7 @@ def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
     )
 
 @retry_on_exception()
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
     md_asset_list = [
         "usdc", "usdt", "cusd", "fdusd", "gusd", "husd",
@@ -289,7 +313,7 @@ def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
         .to_dataframe()
     )
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def fetch_data_concurrently():
     start_time = "2021-01-01"
     end_time = TODAY
@@ -323,19 +347,110 @@ with all_tab:
     # TOTAL STABLECOIN SUPPLY 
     stablecoin_supply = fetch_stablecoin_supply()
     # stablecoin_supply['time'] = pd.to_datetime(stablecoin_supply['time'])
-    latest_supply_per_asset = stablecoin_supply.sort_values(by='time').groupby('asset').last()
-    total_supply = latest_supply_per_asset['SplyCur'].sum()
-    total_supply_in_billions = total_supply / 1e9
-    formatted_total_supply = f"{total_supply_in_billions:.1f}B"
+    def prepare_supplies(df):
+        return (
+            df
+            .sort_values(by='time')
+            .pivot_table(
+                index="time",
+                columns="pure_asset",
+                values="SplyCur",
+                aggfunc="sum"
+            )
+            .ffill()
+        )
+    
+    total_supply = (
+        prepare_supplies(stablecoin_supply)
+        .assign(
+            total=lambda x: x.sum(axis=1),
+            delta=lambda x: x.sum(axis=1).diff()
+        )
+        .filter(['total', 'delta'])
+    )
+    
+    formatted_total_supply = f"${total_supply['total'].div(1e9).iloc[-1]:.1f}B"
+    
+    tether_supply = (
+        prepare_supplies(stablecoin_supply)
+        [['USDT']]
+        .assign(
+            delta=lambda x: x['USDT'].diff()
+        )
+        
+    )
 
-    st.markdown("#### Total Stablecoin Supply")
-    st.metric(label="", value=formatted_total_supply)
+    formatted_tether_supply = f"${tether_supply['USDT'].div(1e9).iloc[-1]:.1f}B"
+
+    ethereum_supply = (
+        stablecoin_supply
+        .sort_values(by='time')
+        .query("network == 'Ethereum'")
+        .pivot_table(
+                index="time",
+                columns="network",
+                values="SplyCur",
+                aggfunc="sum"
+            )
+        .assign(
+            delta=lambda x: x['Ethereum'].diff()
+        )
+    )
+
+    formatted_tether_supply = f"${ethereum_supply['Ethereum'].div(1e9).iloc[-1]:.1f}B"
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.markdown("#### Total Stablecoin Supply")
+        st.metric(label="Total Supply", 
+                  value=formatted_total_supply,
+                  label_visibility="hidden",
+                  delta=f"${total_supply['delta'].div(1e9).iloc[-1]:.2f}B"
+                  )
+    with col2:
+        st.markdown("#### USD Tether Dominance")
+        st.metric(label="Tether Dominance", 
+                  value=formatted_tether_supply,
+                  label_visibility="hidden",
+                  delta=f"${tether_supply['delta'].div(1e9).iloc[-1]:.2f}B"
+                  )
+    with col3:
+        st.markdown("#### Ethereum Dominance")
+        st.metric(label="Ethereum Network Dominance", 
+                  value=formatted_tether_supply,
+                  label_visibility="hidden",
+                  delta=f"${ethereum_supply['delta'].div(1e9).iloc[-1]:.2f}B"
+                  )
 
     # STABLECOIN SUPPLY BY ASSET
     stablecoin_supply['time'] = pd.to_datetime(stablecoin_supply['time'])
     stablecoin_supply['SplyCur'] = pd.to_numeric(stablecoin_supply['SplyCur'], errors='coerce')
 
-    pivot_df = stablecoin_supply.pivot(index='time', columns='asset', values='SplyCur').fillna(0)
+    # Streamlit toggle to switch between displaying asset names or network
+    # display_option = st.radio("Display by:", ('Asset', 'Network'))
+    st.write("")
+    display_option = st.toggle("Aggregate by network", value=True)
+
+    if not display_option:
+        agg_title_string = "Asset"
+        pivot_df = (stablecoin_supply
+                        .assign(
+                            pure_asset=lambda df: np.where(
+                                df['id'].str.contains("_"),
+                                df['id'].str.split("_").str[0],
+                                df['id']
+                            )
+                        )
+                        .pivot_table(index='time', columns='pure_asset', values='SplyCur', aggfunc='sum')
+                        .ffill()
+        )
+        pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
+    else:
+        agg_title_string = "Network"
+        pivot_df = stablecoin_supply.ffill().pivot_table(index='time', columns='network', values='SplyCur', aggfunc='sum')
+        pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
+
     colors = px.colors.qualitative.Plotly
     fig = go.Figure()
 
@@ -349,10 +464,10 @@ with all_tab:
 
     # Update layout to add titles and axis labels
     fig.update_layout(
-        title=title_format("Stablecoin Supply by Asset"),
+        title=title_format(f"Stablecoin Supply by {agg_title_string}"),
         xaxis_title="",
         yaxis_title="Supply (USD)",
-        legend_title="Stablecoin",
+        legend_title=f"{agg_title_string}s",
         xaxis=dict(type="date"),
         yaxis={
                 "tickformat":"$,.0f",
@@ -364,6 +479,8 @@ with all_tab:
 
     add_images_to_figure(fig)
 
+    # st.dataframe(pivot_df, use_container_width=True)
+
     st.plotly_chart(fig, use_container_width=True) 
     st.caption("Source: [Coin Metrics Network Data](https://coinmetrics.io/network-data-pro/)")
 
@@ -373,7 +490,7 @@ with all_tab:
 
     # Create the Plotly bar chart
     fig = px.bar(
-        stablecoin_transfer_value,
+        stablecoin_transfer_value.assign(TxTfrValAdjUSD=lambda x: x['TxTfrValAdjUSD'].div(1e9)),
         x="time",
         y="TxTfrValAdjUSD",
         color="asset",
@@ -391,9 +508,9 @@ with all_tab:
         yaxis=dict(
             tickformat="$,.0f",
             ticks="outside",
-            exponentformat='e'
+            ticksuffix="B",
         ),
-        bargap=0.2,
+        bargap=0.08,
         font=dict(family="Lato, sans-serif")
     )
 
