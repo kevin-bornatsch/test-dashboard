@@ -2,6 +2,7 @@ import base64
 import time as time_module
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
+from cycler import K
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,7 +30,7 @@ apply_custom_font()
 # st.title("Coin Metrics Stablecoin Dashboard")
 col1, col2 = st.columns([20, 10])
 with col1:
-    st.title('Coin Metrics Stablecoin Dashboard', anchor="center")
+    st.title('Stablecoin Dashboard', anchor="center")
 with col2:
     st.text("")
     st.text("")
@@ -113,7 +114,6 @@ def add_images_to_figure(fig, light=False):
         )
     return fig
     
-# def lato bold title:
 
 @retry_on_exception()
 @st.cache_data(show_spinner=False)
@@ -136,7 +136,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
         .to_dataframe()
     )
 
-    with create_engine(DB_URL).connect() as connection:
+    with get_engine(DB_URL).connect() as connection:
         query = f"""
             SELECT * FROM stable_supplies
             WHERE date BETWEEN '{start_time}' AND '{end_time}'
@@ -315,13 +315,13 @@ def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
 
 @st.cache_data(show_spinner=False)
 def fetch_data_concurrently():
-    start_time = "2021-01-01"
+    start_time = "2019-01-01"
     end_time = TODAY
     with ThreadPoolExecutor(max_workers=5) as executor:
         futures = {
             "supply": executor.submit(fetch_stablecoin_supply, start_time, end_time),
             "transfer_value": executor.submit(fetch_stablecoin_transfer_value, start_time, end_time),
-            "md": executor.submit(fetch_md, start_time, end_time),
+            "md": executor.submit(fetch_md), # only defined after 2021
             'act_bal': executor.submit(fetch_act_balances, start_time, end_time),
             'trf_ab': executor.submit(fetch_transfer_ab, start_time, end_time)
         }
@@ -336,8 +336,8 @@ def fetch_data_concurrently():
 with st.spinner("Fetching data..."):
     st.session_state['data'] = fetch_data_concurrently()
     
-all_tab, dist_tab, heat_tab, md_tab, adop_tab, about_tab = st.tabs(
-    ["All", "Balances", "Time Zone Activity", "Market Data", "Adoption", "About"]
+all_tab, bal_tab, heat_tab, md_tab, about_tab = st.tabs(
+    ["All", "Balances", "Time Zone Activity", "Market Data", "About"]
 )
 
 with all_tab:
@@ -346,7 +346,6 @@ with all_tab:
 
     # TOTAL STABLECOIN SUPPLY 
     stablecoin_supply = fetch_stablecoin_supply()
-    # stablecoin_supply['time'] = pd.to_datetime(stablecoin_supply['time'])
     def prepare_supplies(df):
         return (
             df
@@ -368,7 +367,7 @@ with all_tab:
         )
         .filter(['total', 'delta'])
     )
-    
+
     formatted_total_supply = f"${total_supply['total'].div(1e9).iloc[-1]:.1f}B"
     
     tether_supply = (
@@ -400,32 +399,27 @@ with all_tab:
     formatted_ethereum_supply = f"${ethereum_supply['Ethereum'].div(1e9).iloc[-1]:.1f}B"
 
     col1, col2, col3 = st.columns(3)
-
     with col1:
-        st.markdown("#### Total Stablecoin Supply")
-        st.metric(label="Total Supply", 
+        st.metric(label="#### Total Supply", 
                   value=formatted_total_supply,
-                  label_visibility="hidden",
-                  delta=f"${total_supply['delta'].div(1e9).iloc[-1]:.2f}B"
+                  delta=f"${total_supply['delta'].div(1e9).iloc[-1]:.2f}B",
+                  help="*Total aggregated stablecoin supply over all assets.*"
                   )
     with col2:
-        st.markdown("#### USD Tether Dominance")
-        st.metric(label="Tether Dominance", 
+        st.metric(label="#### Tether Supply", 
                   value=formatted_tether_supply,
-                  label_visibility="hidden",
-                  delta=f"${tether_supply['delta'].div(1e9).iloc[-1]:.2f}B"
+                  delta=f"${tether_supply['delta'].div(1e9).iloc[-1]:.2f}B",
+                  help="*Total Tether stablecoin supply aggregated over Ethereum, Tron, Solana, Arbitrum, and Polygon.*"
                   )
     with col3:
-        st.markdown("#### Ethereum Dominance")
-        st.metric(label="Ethereum Network Dominance", 
+        st.metric(label="#### Ethereum Supply", 
                   value=formatted_ethereum_supply,
-                  label_visibility="hidden",
-                  delta=f"${ethereum_supply['delta'].div(1e9).iloc[-1]:.2f}B"
+                  delta=f"${ethereum_supply['delta'].div(1e9).iloc[-1]:.2f}B",
+                  help="*Total stablecoin market cap hosted on the Ethereum Layer-1.*"
                   )
+    col1, col2, col3 = st.columns(3)
 
     # STABLECOIN SUPPLY BY ASSET
-    stablecoin_supply['time'] = pd.to_datetime(stablecoin_supply['time'])
-    stablecoin_supply['SplyCur'] = pd.to_numeric(stablecoin_supply['SplyCur'], errors='coerce')
 
     # Streamlit toggle to switch between displaying asset names or network
     # display_option = st.radio("Display by:", ('Asset', 'Network'))
@@ -438,7 +432,7 @@ with all_tab:
                         .assign(
                             pure_asset=lambda df: np.where(
                                 df['id'].str.contains("_"),
-                                df['id'].str.split("_").str[0],
+                                df['id'].str.split("_").str[0].replace({"USDE":"USDe"}),
                                 df['id']
                             )
                         )
@@ -460,6 +454,7 @@ with all_tab:
             mode='lines', stackgroup='one', 
             name=column, line=dict(width=0.5),
             fill='tonexty', line_color=colors[i % len(colors)],
+            hovertemplate = "$%{y:.1f}B"
         ))
 
     # Update layout to add titles and axis labels
@@ -475,6 +470,18 @@ with all_tab:
                 "ticksuffix":"B"
         },
         font=dict(family="Lato, sans-serif"),
+        hovermode="x unified",
+        annotations=[
+            dict(
+                x=-0.1,
+                y=-0.25,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data</a>",
+                font=dict(size=14)
+            )
+        ]
     )
 
     add_images_to_figure(fig)
@@ -482,7 +489,6 @@ with all_tab:
     # st.dataframe(pivot_df, use_container_width=True)
 
     st.plotly_chart(fig, use_container_width=True) 
-    st.caption("Source: [Coin Metrics Network Data](https://coinmetrics.io/network-data-pro/)")
 
 
     # Define a color palette
@@ -511,16 +517,26 @@ with all_tab:
             ticksuffix="B",
         ),
         bargap=0.08,
-        font=dict(family="Lato, sans-serif")
+        font=dict(family="Lato, sans-serif"),
+        annotations=[
+            dict(
+                x=-0.1,
+                y=-0.25,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data</a>",
+                font=dict(size=14)
+            )
+        ]
     )
 
     add_images_to_figure(fig)
 
     st.plotly_chart(fig, use_container_width=True)
-    st.caption("Source: [Coin Metrics Network Data](https://coinmetrics.io/network-data-pro/)")
 
 
-with dist_tab:
+with bal_tab:
     active_balances_df = st.session_state['data']['act_bal']
     transfer_ab_df = st.session_state['data']['trf_ab']
 
@@ -566,13 +582,23 @@ with dist_tab:
         legend_title="",
         font=dict(family="Lato, sans-serif"),
         # labels={'TxTfrValAdjUSD': 'Transfer Value (USD)', 'time': 'Month'},
+        annotations=[
+            dict(
+                x=-0.1,
+                y=-0.25,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data</a>",
+                font=dict(size=14)
+            )
+        ]
     )
 
     add_images_to_figure(fig1)
 
     # Display the first plot in Streamlit
     st.plotly_chart(fig1, use_container_width=True)
-    st.caption("Source: [Coin Metrics Network Data](https://coinmetrics.io/network-data-pro/)")
     
     # Streamlit widget for asset selection
     selected_asset_tfrs = st.selectbox(
@@ -632,13 +658,23 @@ with dist_tab:
         yaxis=dict(tickformat=".0%", ticks="outside", exponentformat="e"),
         legend_title="",
         font=dict(family="Lato, sans-serif"),
+        annotations=[
+            dict(
+                x=-0.1,
+                y=-0.25,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data</a>",
+                font=dict(size=14)
+            )
+        ]
     )
 
     add_images_to_figure(fig2)
 
     # Display the second plot in Streamlit
     st.plotly_chart(fig2, use_container_width=True)
-    st.caption("Source: [Coin Metrics Network Data](https://coinmetrics.io/network-data-pro/)")
 
 
 with heat_tab:
@@ -661,21 +697,42 @@ with heat_tab:
         }
         
         for df in dfs:
-            fig = go.Figure(data=go.Heatmap(
-                z=df[data_type],
-                x=df.day,
-                y=df.hour,
-                colorscale='plasma',
-                hovertemplate='Date: %{x}<br>Hour: %{y}:00<br>Value: %{z}<extra></extra>'
-            ))
+            try:
+                # Ensure the dataframe is filled with 0 for missing day/hour combinations
+                all_days = pd.date_range(start=df.day.min(), end=df.day.max(), freq='D')
+                all_hours = pd.Series(range(24), name='hour')
+                full_index = pd.MultiIndex.from_product([all_days, all_hours], names=['day', 'hour'])
+                df_full = df.set_index(['day', 'hour']).reindex(full_index, fill_value=0).reset_index()
+
+                fig = go.Figure(data=go.Heatmap(
+                    z=df_full[data_type],
+                    x=df_full.day,
+                    y=df_full.hour,
+                    colorscale='plasma',
+                    hovertemplate='Date: %{x}<br>Hour: %{y}:00<br>Value: %{z}<extra></extra>'
+                ))
             
-            fig.update_layout(
-                title=title_format(f"${df.iloc[1].asset_name.upper()} Tx. Count Activity"),
-                xaxis_title='',
-                yaxis_title='Hour of Day (UTC)',
-                yaxis=dict(tickmode='array', tickvals=list(range(24)), ticktext=[f"{hour:02d}:00" for hour in range(24)], autorange="reversed"),
-                font=dict(family="Lato, sans-serif"),
-            )
+                fig.update_layout(
+                    title=title_format(f"${df.iloc[1].asset_name.upper()} Tx. Count Activity"),
+                    xaxis_title='',
+                    yaxis_title='Hour of Day (UTC)',
+                    yaxis=dict(tickmode='array', tickvals=list(range(24)), ticktext=[f"{hour:02d}:00" for hour in range(24)], autorange="reversed"),
+                    font=dict(family="Lato, sans-serif"),
+                    annotations=[
+                        dict(
+                            x=-0.14,
+                            y=-0.29,
+                            xref="paper",
+                            yref="paper",
+                            showarrow=False,
+                            text="Source: <a href='https://coinmetrics.io/atlas/' style='color:#1f77b4;'>Coin Metrics ATLAS</a>",
+                            font=dict(size=14)
+                        )
+                    ]
+                )
+            except IndexError:
+                st.dataframe(df)
+                st.error(f"{df.iloc[1].asset_name.upper()} not defined before {df['day']}")
             
             # Add horizontal lines for trading hours and label them on the right hand side of the chart
             for market, hours in trading_hours.items():
@@ -701,7 +758,6 @@ with heat_tab:
                 )
             add_images_to_figure(fig, light=True)
             st.plotly_chart(fig, use_container_width=True)
-            st.caption("Source: [Coin Metrics Atlas](https://coinmetrics.io/atlas/)")
 
     col1, col2 = st.columns(2)
 
@@ -745,7 +801,7 @@ with heat_tab:
         select_start_date, select_end_date = date_selection
         if select_start_date > select_end_date:
             st.error("Start date cannot be after end date.")
-        elif (select_end_date - select_start_date).months > 3:
+        elif (select_end_date - select_start_date).days > 30*3:
             st.error("Date range cannot exceed 3 months.")
         else:
             # Update charts if conditions are met
@@ -755,7 +811,7 @@ with heat_tab:
                 plot_heatmaps(heatmap_data, data_type='tx_count')
             elif selected_heat_data_type == 'Cumulative Change':
                 plot_heatmaps(heatmap_data, data_type='absolute_cumulative_change')
-
+            
 
 with md_tab:
     st.subheader("Market Data Metrics")
@@ -776,7 +832,19 @@ with md_tab:
         xaxis_title="",
         yaxis_title="Volatility",
         legend_title="Asset",
-        yaxis=dict(ticksuffix="%")
+        yaxis=dict(ticksuffix="%"),
+        font=dict(family="Lato, sans-serif"),
+        annotations=[
+            dict(
+                x=-0.1,
+                y=-0.25,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                text="Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:#1f77b4;'>Coin Metrics Market Data Feed</a>",
+                font=dict(size=14)
+            )
+        ]
     )
     add_images_to_figure(fig_volatility)
     st.plotly_chart(fig_volatility, use_container_width=True)
@@ -794,7 +862,19 @@ with md_tab:
         xaxis_title="",
         yaxis_title="Volume USD",
         legend_title="Asset",
-        yaxis=dict(tickprefix="$")
+        yaxis=dict(tickprefix="$"),
+        font=dict(family="Lato, sans-serif"),
+        annotations=[
+            dict(
+                x=-0.1,
+                y=-0.25,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                text="Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:#1f77b4;'>Coin Metrics Market Data Feed</a>",
+                font=dict(size=14)
+            )
+        ]
     )
     add_images_to_figure(fig_volume_spot)
     st.plotly_chart(fig_volume_spot, use_container_width=True)
@@ -812,17 +892,23 @@ with md_tab:
         xaxis_title="",
         yaxis_title="Volume USD",
         legend_title="Asset",
-        yaxis=dict(tickprefix="$")
+        yaxis=dict(tickprefix="$"),
+        font=dict(family="Lato, sans-serif"),
+        annotations=[
+            dict(
+                x=-0.1,
+                y=-0.25,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                text="Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:#1f77b4;'>Coin Metrics Market Data Feed</a>",
+                font=dict(size=14)
+            )
+        ]
     )
     add_images_to_figure(fig_volume_future)
     st.plotly_chart(fig_volume_future, use_container_width=True)
-    st.caption("Source: [Coin Metrics Market Data Feed](https://coinmetrics.io/market-data-feed/)")
 
-
-with adop_tab:
-    st.subheader("median/average transfer value")
-    st.subheader("daily active addresses")
-    st.subheader("velocity")
 
 with about_tab:
     st.markdown("### Coin Metrics Network Data")
