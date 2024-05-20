@@ -39,7 +39,7 @@ with col2:
 
 # %%
 # [ ] TODO
-# usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eur´cv_eth, eurc_eth, usdc_trx
+# usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
 
 # Preload images in the global context
 with open("cm-dark-wordmark@2x.png", "rb") as image_file:
@@ -178,7 +178,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
                     df['network'].str.capitalize()),
                 np.where(
                     df['asset'].str.contains("_"),
-                    df['asset'].str.split("_").str[1].replace({'trx': 'Tron', 'sol': 'Solana', 'eth': 'Ethereum', "bsc":"BSC"}),
+                    df['asset'].str.split("_").str[1].replace({'trx': 'Tron', 'sol': 'Solana', 'eth': 'Ethereum', "bsc":"BSC", 'avaxc': 'Avalanche'}),
                     "Ethereum"
                 )
             ),
