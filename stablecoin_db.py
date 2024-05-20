@@ -32,13 +32,14 @@ col1, col2 = st.columns([20, 10])
 with col1:
     st.title('Stablecoin Dashboard', anchor="center")
 with col2:
-    st.text("")
-    st.text("")
-    st.image('cm-dark-wordmark@2x.png', width='auto', use_column_width=True)
+    # st.text("")
+    st.markdown("# ")
+    
+    st.image('cm-dark-wordmark@2x.png', width='always', use_column_width=True)
 
 # %%
 # [ ] TODO
-# usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
+# usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eur´cv_eth, eurc_eth, usdc_trx
 
 # Preload images in the global context
 with open("cm-dark-wordmark@2x.png", "rb") as image_file:
@@ -309,7 +310,7 @@ def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
             end_time=end_time,
             frequency="1d",
         )
-        .parallel()
+        .parallel(time_increment=pd.Timedelta(weeks=30))
         .to_dataframe()
     )
 
@@ -398,23 +399,46 @@ with all_tab:
 
     formatted_ethereum_supply = f"${ethereum_supply['Ethereum'].div(1e9).iloc[-1]:.1f}B"
 
+    def format_supply(value):
+        if abs(value) >= 1e9:
+            return f"{value / 1e9:.2f}B"
+        elif abs(value) >= 1e6:
+            return f"{value / 1e6:.2f}M"
+        elif abs(value) >= 1e3:
+            return f"{value / 1e3:.2f}K"
+        else:
+            return f"{value:.2f}"
+
+    formatted_total_delta = format_supply(total_supply['delta'].iloc[-1])
+    formatted_tether_delta = format_supply(tether_supply['delta'].iloc[-1])
+    formatted_ethereum_delta = format_supply(ethereum_supply['delta'].iloc[-1])
+
     col1, col2, col3 = st.columns(3)
     with col1:
+        delta_1 = total_supply['delta'].div(1e9).iloc[-1]
+        # delta_color = "inverse" if delta_1 > 0 else "normal"
         st.metric(label="#### Total Supply", 
                   value=formatted_total_supply,
-                  delta=f"${total_supply['delta'].div(1e9).iloc[-1]:.2f}B",
+                  delta=formatted_total_delta,
+                #   delta_color=delta_color,
                   help="*Total aggregated stablecoin supply over all assets.*"
                   )
     with col2:
+        delta_2 = tether_supply['delta'].div(1e9).iloc[-1]
+        # delta_color = "inverse" if delta_2 > 0 else "normal"
         st.metric(label="#### Tether Supply", 
                   value=formatted_tether_supply,
-                  delta=f"${tether_supply['delta'].div(1e9).iloc[-1]:.2f}B",
+                  delta=formatted_tether_delta,
+                #   delta_color=delta_color,
                   help="*Total Tether stablecoin supply aggregated over Ethereum, Tron, Solana, Arbitrum, and Polygon.*"
                   )
     with col3:
+        delta_3 = ethereum_supply['delta'].div(1e9).iloc[-1]
+        # delta_color = "inverse" if delta_2 > 0 else "normal"
         st.metric(label="#### Ethereum Supply", 
                   value=formatted_ethereum_supply,
-                  delta=f"${ethereum_supply['delta'].div(1e9).iloc[-1]:.2f}B",
+                  delta=formatted_ethereum_delta,
+                #   delta_color=delta_color,
                   help="*Total stablecoin market cap hosted on the Ethereum Layer-1.*"
                   )
     col1, col2, col3 = st.columns(3)
@@ -442,12 +466,34 @@ with all_tab:
         pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
     else:
         agg_title_string = "Network"
-        pivot_df = stablecoin_supply.ffill().pivot_table(index='time', columns='network', values='SplyCur', aggfunc='sum')
+        pivot_df = (stablecoin_supply
+                        .pivot_table(index='time', 
+                                     columns='network', 
+                                     values='SplyCur', 
+                                     aggfunc='sum')
+                        .ffill()
+        )
         pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
 
     colors = px.colors.qualitative.Plotly
     fig = go.Figure()
 
+    # dataframe_table = stablecoin_supply.sort_values("SplyCur").pivot_table(index='asset', values='SplyCur', aggfunc=list).bfill()
+    # dataframe_table['Last Supply'] = dataframe_table['SplyCur'].apply(lambda x: x[-1] if isinstance(x, list) else x)
+    # pivot_df = dataframe_table[['SplyCur', 'Last Supply']]
+    # st.data_editor(
+    #     dataframe_table,
+    #     column_config={
+    #         'Last Supply': st.column_config.NumberColumn("Last Supply", format="$ %.3fB", width="small"),
+    #         'SplyCur': st.column_config.AreaChartColumn("Supply Over Time", width="large"),
+    #     },
+    #     column_order=['Last Supply', "SplyCur"],
+    #     use_container_width=True,
+    #     num_rows="fixed",
+    #     disabled=True,
+    # )
+
+    # st.dataframe(pivot_df)
     for i, column in enumerate(pivot_df.columns):
         fig.add_trace(go.Scatter(
             x=pivot_df.index, y=pivot_df[column].div(1e9),
@@ -777,7 +823,7 @@ with heat_tab:
                 "usdc_avaxc",
                 "usdt_avaxc",
             ],
-            default=["usdc", "usdt_eth", "usdt_trx"],
+            default=["usdc", "usdt_eth", "dai"],
         )
 
     with col2:
@@ -789,8 +835,8 @@ with heat_tab:
         )
     date_selection = st.date_input(
         "Select date range",
-        value=(pd.to_datetime("2024-05-01"), pd.to_datetime("2024-05-14")),
-        min_value=pd.to_datetime("2023-01-01"),
+        value=(pd.to_datetime("2024-04-01"), pd.to_datetime("2024-05-14")),
+        min_value=pd.to_datetime("2023-01-01"), 
         max_value=pd.to_datetime("2024-05-15"),
         format="YYYY/MM/DD"
     )
@@ -925,3 +971,4 @@ with about_tab:
     st.write("""
     Coin Metrics ATLAS is a powerful tool that provides a unified view of both on-chain and market data. It enables users to perform in-depth analysis by combining network and market metrics, offering a holistic perspective on the cryptocurrency ecosystem. ATLAS is designed to support advanced research, trading strategies, and investment decisions by providing a comprehensive and integrated data platform.
     """)
+
