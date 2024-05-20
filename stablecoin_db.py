@@ -13,11 +13,14 @@ import streamlit as st
 from coinmetrics.api_client import CoinMetricsClient
 from sqlalchemy import create_engine
 from streamlit.runtime.scriptrunner.script_run_context import add_script_run_ctx
+import streamlit.components.v1 as components
+
 from utils import apply_custom_font
 
 client = CoinMetricsClient("mpiia0rX395GvaX7ilz1")
 TODAY = pd.Timestamp.today().strftime('%Y-%m-%d')
 DB_URL = "postgresql+psycopg2://u783hklb3afsoa:p79822135969961cc9dcc7a6456ee0da6a17e0a61fd4166fa53dce6ad5d6fbbbb@cb5ajfjosdpmil.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com:5432/d40qh4sr1em4ok"
+
 
 st.set_page_config(
     page_title="Coin Metrics Stablecoin Dashboard",
@@ -25,6 +28,21 @@ st.set_page_config(
     layout="centered",
     initial_sidebar_state="expanded"
 )
+# Inject JavaScript to hide legends on mobile
+components.html("""
+    <script>
+    function checkScreenSize() {
+        const plotlyChart = document.querySelector('.js-plotly-plot');
+        if (plotlyChart) {
+            const newLayout = { showlegend: window.innerWidth > 768 };
+            Plotly.relayout(plotlyChart, newLayout);
+        }
+    }
+    window.onload = checkScreenSize;
+    window.onresize = checkScreenSize;
+    </script>
+""", height=0)
+
 apply_custom_font()
 
 # st.title("Coin Metrics Stablecoin Dashboard")
@@ -32,7 +50,6 @@ col1, col2 = st.columns([20, 10])
 with col1:
     st.title('Stablecoin Dashboard', anchor="center")
 with col2:
-    # st.text("")
     st.markdown("# ")
     
     st.image('cm-dark-wordmark@2x.png', width='always', use_column_width=True)
@@ -122,7 +139,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd",
-        "usdk", 'pyusd_eth', 
+        "usdk", 'pyusd_eth', 'usdc_avaxc', 'usdt_avaxc', #'tusd_avaxc',
     ]
     metrics = ["SplyCur"]
     cm_api_supplies = (
@@ -175,10 +192,11 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
                 np.where(
                     df['network'].str.capitalize().str.contains('Eth'), 
                     'Ethereum', 
-                    df['network'].str.capitalize()),
+                    df['network'].str.capitalize().replace({"Bsc": "BSC"})
+                ),
                 np.where(
                     df['asset'].str.contains("_"),
-                    df['asset'].str.split("_").str[1].replace({'trx': 'Tron', 'sol': 'Solana', 'eth': 'Ethereum', "bsc":"BSC", 'avaxc': 'Avalanche'}),
+                    df['asset'].str.split("_").str[1].replace({'trx': 'Tron', 'sol': 'Solana', 'eth': 'Ethereum', 'avaxc': 'Avalanche'}),
                     "Ethereum"
                 )
             ),
@@ -493,14 +511,14 @@ with all_tab:
     #     disabled=True,
     # )
 
-    # st.dataframe(pivot_df)
     for i, column in enumerate(pivot_df.columns):
         fig.add_trace(go.Scatter(
             x=pivot_df.index, y=pivot_df[column].div(1e9),
             mode='lines', stackgroup='one', 
             name=column, line=dict(width=0.5),
             fill='tonexty', line_color=colors[i % len(colors)],
-            hovertemplate = "$%{y:.1f}B"
+            hovertemplate = "$%{y:.1f}B",
+            # showlegend=False
         ))
 
     # Update layout to add titles and axis labels
