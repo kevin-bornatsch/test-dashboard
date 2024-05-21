@@ -466,9 +466,9 @@ with all_tab:
     # Streamlit toggle to switch between displaying asset names or network
     # display_option = st.radio("Display by:", ('Asset', 'Network'))
     st.write("")
-    display_option = st.toggle("Aggregate by network", value=True)
+    display_option = st.toggle("Aggregate by asset:", value=False)
 
-    if not display_option:
+    if display_option:
         agg_title_string = "Asset"
         pivot_df = (stablecoin_supply
                         .assign(
