@@ -172,7 +172,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
             time=lambda df: np.where(
                 df['time'].notna(), 
                 df['time'], 
-                pd.to_datetime(df['date']).dt.tz_localize('UTC')
+                pd.to_datetime(df['date'], utc=True)
                 ),
             asset=lambda df: np.where(
                 df['asset'].notna(),
@@ -454,7 +454,7 @@ with all_tab:
     with col3:
         delta_3 = ethereum_supply['delta'].div(1e9).iloc[-1]
         # delta_color = "inverse" if delta_2 > 0 else "normal"
-        st.metric(label="#### Supply on Ethereum", 
+        st.metric(label="#### Ethereum Supply", 
                   value=formatted_ethereum_supply,
                   delta=formatted_ethereum_delta,
                 #   delta_color=delta_color,
