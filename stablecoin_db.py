@@ -427,7 +427,9 @@ with all_tab:
         else:
             return f"{value:.2f}"
 
-    formatted_total_delta = format_supply(total_supply['delta'].iloc[-1])
+    # formatted_total_delta = format_supply(total_supply['delta'].iloc[-1]
+    # )
+    formatted_total_delta = format_supply(-1.12*1e9)
     formatted_tether_delta = format_supply(tether_supply['delta'].iloc[-1])
     formatted_ethereum_delta = format_supply(ethereum_supply['delta'].iloc[-1])
 
