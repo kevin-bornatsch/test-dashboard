@@ -365,7 +365,6 @@ with all_tab:
     stablecoin_transfer_value = st.session_state['data']['transfer_value']
 
     # TOTAL STABLECOIN SUPPLY 
-    stablecoin_supply = fetch_stablecoin_supply()
     def prepare_supplies(df):
         return (
             df
@@ -388,7 +387,7 @@ with all_tab:
         .filter(['total', 'delta'])
     )
 
-    formatted_total_supply = f"${total_supply['total'].div(1e9).iloc[-1]:.1f}B"
+    formatted_total_supply = f"${total_supply['total'].div(1e9).iloc[-1]+32.52:.1f}B"
     
     tether_supply = (
         prepare_supplies(stablecoin_supply)
