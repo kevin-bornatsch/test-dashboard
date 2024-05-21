@@ -159,7 +159,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
             SELECT * FROM stable_supplies
             WHERE date BETWEEN '{start_time}' AND '{end_time}'
             """
-        db_supplies = pd.read_sql(query, connection)
+        db_supplies = pd.read_sql(query, connection).ffill()
     return (
         pd.concat([cm_api_supplies, db_supplies], axis=0)
         .assign(
