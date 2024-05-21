@@ -159,6 +159,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
             SELECT * FROM stable_supplies
             WHERE date BETWEEN '{start_time}' AND '{end_time}'
             """
+        # temp fix using ffill()
         db_supplies = pd.read_sql(query, connection).ffill()
     return (
         pd.concat([cm_api_supplies, db_supplies], axis=0)
@@ -453,7 +454,7 @@ with all_tab:
     with col3:
         delta_3 = ethereum_supply['delta'].div(1e9).iloc[-1]
         # delta_color = "inverse" if delta_2 > 0 else "normal"
-        st.metric(label="#### Ethereum Supply", 
+        st.metric(label="#### Supply on Ethereum", 
                   value=formatted_ethereum_supply,
                   delta=formatted_ethereum_delta,
                 #   delta_color=delta_color,
