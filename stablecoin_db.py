@@ -841,7 +841,7 @@ with heat_tab:
                 "usdc_avaxc",
                 "usdt_avaxc",
             ],
-            default=["usdc", "usdt_eth", "dai"],
+            default=["usdc", "usdt_eth", "usdt_trx"],
         )
 
     with col2:
@@ -855,7 +855,7 @@ with heat_tab:
         "Select date range",
         value=(pd.to_datetime("2024-04-01"), pd.to_datetime("2024-05-14")),
         min_value=pd.to_datetime("2023-01-01"), 
-        max_value=pd.to_datetime("2024-05-15"),
+        max_value=pd.to_datetime("2024-05-20"),
         format="YYYY/MM/DD"
     )
     
