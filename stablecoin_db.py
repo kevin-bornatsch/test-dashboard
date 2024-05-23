@@ -375,20 +375,18 @@ with all_tab:
                 values="SplyCur",
                 aggfunc="sum"
             )
-            .ffill()
         )
     
     total_supply = (
-        prepare_supplies(stablecoin_supply)
+        prepare_supplies(stablecoin_supply).ffill()
         .assign(
             total=lambda x: x.sum(axis=1),
             delta=lambda x: x.sum(axis=1).diff()
         )
         .filter(['total', 'delta'])
-        .ffill()
     )
 
-    formatted_total_supply = f"${total_supply['total'].div(1e9).iloc[-1]+32.52:.1f}B"
+    formatted_total_supply = f"${total_supply['total'].div(1e9).iloc[-1]:.1f}B"
     
     tether_supply = (
         prepare_supplies(stablecoin_supply)
@@ -490,7 +488,6 @@ with all_tab:
                                      columns='network', 
                                      values='SplyCur', 
                                      aggfunc='sum')
-                        .ffill()
         )
         pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
 
