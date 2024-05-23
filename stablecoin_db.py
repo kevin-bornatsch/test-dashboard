@@ -385,6 +385,7 @@ with all_tab:
             delta=lambda x: x.sum(axis=1).diff()
         )
         .filter(['total', 'delta'])
+        .ffill()
     )
 
     formatted_total_supply = f"${total_supply['total'].div(1e9).iloc[-1]+32.52:.1f}B"
