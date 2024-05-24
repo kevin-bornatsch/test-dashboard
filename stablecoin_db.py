@@ -134,7 +134,7 @@ def add_images_to_figure(fig, light=False):
     
 
 @retry_on_exception()
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=pd.Timedelta(hours=6))
 def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataFrame:
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
@@ -378,7 +378,7 @@ with all_tab:
         )
     
     total_supply = (
-        prepare_supplies(stablecoin_supply).ffill()
+        prepare_supplies(stablecoin_supply)
         .assign(
             total=lambda x: x.sum(axis=1),
             delta=lambda x: x.sum(axis=1).diff()
