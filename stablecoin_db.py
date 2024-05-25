@@ -132,6 +132,22 @@ def add_images_to_figure(fig, light=False):
         )
     return fig
     
+def format_with_suffix(value):
+    if not isinstance(value, (int, float)):
+        return value
+    abs_value = abs(value)
+    if abs_value >= 1e9:
+        formatted_value = f"${abs_value / 1e9:.2f} B"
+    elif abs_value >= 1e6:
+        formatted_value = f"${abs_value / 1e6:.2f} M"
+    elif abs_value >= 1e3:
+        formatted_value = f"${abs_value / 1e3:.2f} K"
+    else:
+        formatted_value = f"${abs_value:,.2f}"
+    
+    if value < 0:
+        return f"({formatted_value})"
+    return formatted_value
 
 @retry_on_exception()
 @st.cache_data(show_spinner=False, ttl=pd.Timedelta(hours=6))
@@ -167,7 +183,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
             SplyCur=lambda df: np.where(
                 df['SplyCur'].notna(), 
                 df['SplyCur'], 
-                df['supply']
+                df['supply'].ffill()
                 ),
             time=lambda df: np.where(
                 df['time'].notna(), 
@@ -381,7 +397,9 @@ with all_tab:
         prepare_supplies(stablecoin_supply)
         .assign(
             total=lambda x: x.sum(axis=1),
-            delta=lambda x: x.sum(axis=1).diff()
+        )
+        .assign(
+            delta=lambda x: x.total.diff()
         )
         .filter(['total', 'delta'])
     )
@@ -430,6 +448,26 @@ with all_tab:
     formatted_tether_delta = format_supply(tether_supply['delta'].iloc[-1])
     formatted_ethereum_delta = format_supply(ethereum_supply['delta'].iloc[-1])
 
+
+
+    # greatest_change_asset_idx = stablecoin_supply.groupby('asset')['SplyCur'].diff().abs().idxmax()
+    # greatest_change_asset = stablecoin_supply.loc[greatest_change_asset_idx, 'asset']
+    # greatest_change_value = stablecoin_supply.loc[greatest_change_asset_idx, 'SplyCur']
+    
+    # greatest_change_network_idx = stablecoin_supply.groupby('network')['SplyCur'].diff().abs().idxmax()
+    # greatest_change_network = stablecoin_supply.loc[greatest_change_network_idx, 'network']
+    # greatest_change_network_value = stablecoin_supply.loc[greatest_change_network_idx, 'SplyCur']
+    
+    # insights = {
+    #     "total_supply": total_supply,
+    #     "tether_supply": tether_supply,
+    #     "ethereum_supply": ethereum_supply,
+    #     "greatest_change_asset": greatest_change_asset,
+    #     "greatest_change_value": greatest_change_value,
+    #     "greatest_change_network": greatest_change_network,
+    #     "greatest_change_network_value": greatest_change_network_value
+    # }
+
     col1, col2, col3 = st.columns(3)
     with col1:
         delta_1 = total_supply['delta'].div(1e9).iloc[-1]
@@ -464,6 +502,20 @@ with all_tab:
 
     # Streamlit toggle to switch between displaying asset names or network
     # display_option = st.radio("Display by:", ('Asset', 'Network'))
+    
+    paragraph = f"""
+    As of today, the total stablecoin supply stands at **\{format_with_suffix(total_supply['total'].iloc[-1])}**. 
+    Tether (USDT) remains a dominant player with a supply of **\{format_with_suffix(tether_supply['USDT'].iloc[-1])}**, 
+    while Ethereum hosts a significant portion of the stablecoin market with a supply of **\{format_with_suffix(ethereum_supply['Ethereum'].iloc[-1])}**. 
+    # """
+    # The asset with the greatest change in supply is {insights['greatest_change_asset'].upper() if isinstance(insights['greatest_change_asset'], str) else insights['greatest_change_asset']}, 
+    # which saw a change of {format_with_suffix(insights['greatest_change_value'])}. 
+    # On the network side, {insights['greatest_change_network']} experienced the most significant change, 
+    # with a supply change of {format_with_suffix(insights['greatest_change_network_value'])}.
+
+    # Display paragraph
+    # st.markdown("### Key Insights")
+    # st.write(paragraph)
     st.write("")
     display_option = st.toggle("Aggregate by asset:", value=False)
 
@@ -547,10 +599,39 @@ with all_tab:
     )
 
     add_images_to_figure(fig)
-
-    # st.dataframe(pivot_df, use_container_width=True)
-
+    
     st.plotly_chart(fig, use_container_width=True) 
+
+
+
+    # Display the DataFrame with sparklines using method chaining
+    st.data_editor(
+        pd.concat(
+            [
+                pivot_df.iloc[-1].rename('MkCap'),
+                pivot_df.diff().iloc[-1].rename('1D Change'),
+                pivot_df
+                .reset_index()
+                .drop(columns="time")
+                .T
+                .apply(
+                    lambda x: x.tail(180).fillna(0).tolist(), 
+                    axis=1
+                )
+                .rename("spark_line"),
+            ]
+        , axis=1).applymap(format_with_suffix),
+        use_container_width=True,
+        column_config={
+            "spark_line": st.column_config.AreaChartColumn(
+                "Supply last 6 months",
+                width="medium",
+                help="Supply trend over the last 6 months",
+            )
+        },
+        disabled=True
+    )
+
 
 
     # Define a color palette
