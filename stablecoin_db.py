@@ -2,7 +2,7 @@ import base64
 import time as time_module
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
-from cycler import K
+# from cycler import K
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,19 +29,19 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 # Inject JavaScript to hide legends on mobile
-components.html("""
-    <script>
-    function checkScreenSize() {
-        const plotlyChart = document.querySelector('.js-plotly-plot');
-        if (plotlyChart) {
-            const newLayout = { showlegend: window.innerWidth > 768 };
-            Plotly.relayout(plotlyChart, newLayout);
-        }
-    }
-    window.onload = checkScreenSize;
-    window.onresize = checkScreenSize;
-    </script>
-""", height=0)
+# components.html("""
+#     <script>
+#     function checkScreenSize() {
+#         const plotlyChart = document.querySelector('.js-plotly-plot');
+#         if (plotlyChart) {
+#             const newLayout = { showlegend: window.innerWidth > 768 };
+#             Plotly.relayout(plotlyChart, newLayout);
+#         }
+#     }
+#     window.onload = checkScreenSize;
+#     window.onresize = checkScreenSize;
+#     </script>
+# """, height=0)
 
 apply_custom_font()
 
@@ -55,7 +55,7 @@ with col2:
     st.image('cm-dark-wordmark@2x.png', width='always', use_column_width=True)
 
 # %%
-# [ ] TODO
+# TODO 
 # usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
 
 # Preload images in the global context
@@ -874,7 +874,7 @@ with heat_tab:
                     ]
                 )
             except IndexError:
-                st.dataframe(df)
+                # st.dataframe(df)
                 st.error(f"{df.iloc[1].asset_name.upper()} not defined before {df['day']}")
             
             # Add horizontal lines for trading hours and label them on the right hand side of the chart
@@ -932,9 +932,9 @@ with heat_tab:
         )
     date_selection = st.date_input(
         "Select date range",
-        value=(pd.to_datetime("2024-04-01"), pd.to_datetime("2024-05-14")),
+        value=(pd.to_datetime("2024-04-01"), TODAY),
         min_value=pd.to_datetime("2023-01-01"), 
-        max_value=pd.to_datetime("2024-05-20"),
+        max_value=TODAY,
         format="YYYY/MM/DD"
     )
     
