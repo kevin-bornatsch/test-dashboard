@@ -2,12 +2,7 @@ import base64
 import time as time_module
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
-<<<<<<< HEAD
 # from cycler import K
-||||||| 2f0d55d
-from cycler import K
-=======
->>>>>>> 677b04ea09c3b38992ccc67f2628f5517e1342a9
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -16,6 +11,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 import streamlit.components.v1 as components
+from streamlit_pills import pills
 from coinmetrics.api_client import CoinMetricsClient
 from sqlalchemy import create_engine
 from streamlit.runtime.scriptrunner.script_run_context import add_script_run_ctx
@@ -522,7 +518,6 @@ with all_tab:
     # st.markdown("### Key Insights")
     # st.write(paragraph)
     # st.write("")
-    from streamlit_pills import pills
     # display_option = st.toggle("Aggregate by asset:", value=False)
     display_type = pills(
             "",
