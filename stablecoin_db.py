@@ -2,7 +2,12 @@ import base64
 import time as time_module
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
+<<<<<<< HEAD
 # from cycler import K
+||||||| 2f0d55d
+from cycler import K
+=======
+>>>>>>> 677b04ea09c3b38992ccc67f2628f5517e1342a9
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,10 +15,10 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 from coinmetrics.api_client import CoinMetricsClient
 from sqlalchemy import create_engine
 from streamlit.runtime.scriptrunner.script_run_context import add_script_run_ctx
-import streamlit.components.v1 as components
 
 from utils import apply_custom_font
 
@@ -516,8 +521,15 @@ with all_tab:
     # Display paragraph
     # st.markdown("### Key Insights")
     # st.write(paragraph)
-    st.write("")
-    display_option = st.toggle("Aggregate by asset:", value=False)
+    # st.write("")
+    from streamlit_pills import pills
+    # display_option = st.toggle("Aggregate by asset:", value=False)
+    display_type = pills(
+            "",
+            ["Network", "Stablecoin"],
+            ["🌐", "💵", ]
+    )
+    display_option = True if display_type == 'Stablecoin' else False 
 
     if display_option:
         agg_title_string = "Asset"
@@ -529,15 +541,21 @@ with all_tab:
                                 df['id']
                             )
                         )
-                        .pivot_table(index='time', columns='pure_asset', values='SplyCur', aggfunc='sum')
-                        .ffill()
-        )
+                        .rename(columns={'pure_asset':'Stablecoin'})
+                        .pivot_table(
+                            index='time', 
+                            columns='Stablecoin', 
+                            values='SplyCur', 
+                            aggfunc='sum')
+                    )
+        
         pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
     else:
         agg_title_string = "Network"
         pivot_df = (stablecoin_supply
+                        .rename(columns={'network': 'Network'})
                         .pivot_table(index='time', 
-                                     columns='network', 
+                                     columns='Network', 
                                      values='SplyCur', 
                                      aggfunc='sum')
         )
@@ -602,13 +620,13 @@ with all_tab:
     
     st.plotly_chart(fig, use_container_width=True) 
 
-
+    st.markdown(f"#### Market Cap Trends by {agg_title_string}")
 
     # Display the DataFrame with sparklines using method chaining
     st.data_editor(
         pd.concat(
             [
-                pivot_df.iloc[-1].rename('MkCap'),
+                pivot_df.iloc[-1].rename('Market Cap'),
                 pivot_df.diff().iloc[-1].rename('1D Change'),
                 pivot_df
                 .reset_index()
@@ -632,6 +650,17 @@ with all_tab:
         disabled=True
     )
 
+    # remove download button from dataframe
+    st.markdown(
+                """
+                <style>
+                [data-testid="stElementToolbar"] {
+                    display: none;
+                }
+                </style>
+                """,
+                unsafe_allow_html=True
+            )
 
 
     # Define a color palette
