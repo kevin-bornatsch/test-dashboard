@@ -2,6 +2,7 @@ import base64
 import time as time_module
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
+# from turtle import onclick
 # from cycler import K
 
 import matplotlib.pyplot as plt
@@ -53,7 +54,7 @@ with col1:
 with col2:
     st.markdown("# ")
     
-    st.image('cm-dark-wordmark@2x.png', width='always', use_column_width=True)
+    st.image('cm-dark-wordmark.svg', width='always', use_column_width=True)
 
 # %%
 # TODO 
@@ -156,7 +157,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd",
-        "usdk", 'pyusd_eth', 'usdc_avaxc', 'usdt_avaxc', #'tusd_avaxc',
+        "usdk", 'pyusd_eth', 'usdc_avaxc', 'usdt_avaxc', 'usdt_omni' #'tusd_avaxc',
     ]
     metrics = ["SplyCur"]
     cm_api_supplies = (
@@ -214,7 +215,7 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
                 ),
                 np.where(
                     df['asset'].str.contains("_"),
-                    df['asset'].str.split("_").str[1].replace({'trx': 'Tron', 'sol': 'Solana', 'eth': 'Ethereum', 'avaxc': 'Avalanche'}),
+                    df['asset'].str.split("_").str[1].replace({'trx': 'Tron', 'sol': 'Solana', 'eth': 'Ethereum', 'avaxc': 'Avalanche', 'omni': "Omni"}),
                     "Ethereum"
                 )
             ),
@@ -373,8 +374,8 @@ def fetch_data_concurrently():
 with st.spinner("Fetching data..."):
     st.session_state['data'] = fetch_data_concurrently()
     
-all_tab, bal_tab, heat_tab, md_tab, about_tab = st.tabs(
-    ["All", "Balances", "Time Zone Activity", "Market Data", "About"]
+all_tab, bal_tab, heat_tab, md_tab,  about_tab = st.tabs( #adopt_tab,
+    ["All", "Balances", "Time Zone Activity", "Market Data", "About"] # "Adoption",
 )
 
 with all_tab:
@@ -386,6 +387,13 @@ with all_tab:
         return (
             df
             .sort_values(by='time')
+            .assign(
+                SplyCur=lambda df: np.where(
+                    df['id'].isin(['USDT_polygon', 'USDT_arbitrum']), # adjust bridged assets
+                    df['SplyCur'] * -1,
+                    df['SplyCur']
+                )
+            )
             .pivot_table(
                 index="time",
                 columns="pure_asset",
@@ -618,12 +626,13 @@ with all_tab:
     st.markdown(f"#### Market Cap Trends by {agg_title_string}")
 
     # Display the DataFrame with sparklines using method chaining
+    reverse_func = lambda df: df[sorted(df.columns, reverse=False)]
     st.data_editor(
         pd.concat(
             [
-                pivot_df.iloc[-1].rename('Market Cap'),
-                pivot_df.diff().iloc[-1].rename('1D Change'),
-                pivot_df
+                reverse_func(pivot_df).iloc[-1].rename('Market Cap'),
+                reverse_func(pivot_df).diff().iloc[-1].rename('1D Change'),
+                reverse_func(pivot_df)
                 .reset_index()
                 .drop(columns="time")
                 .T
@@ -1077,6 +1086,68 @@ with md_tab:
     st.plotly_chart(fig_volume_future, use_container_width=True)
 
 
+# with adopt_tab:
+#     stablecoins = ["USDT", "USDC", "DAI", "BUSD", "TUSD", "EURC"]
+#     selected_stablecoin = pills("Select Stablecoin", stablecoins, index=0)
+
+
+# # Sample data for each country
+#     country_data = {
+#         "Country": [
+#             "Argentina", "Armenia", "Australia", "Bangladesh", "Belarus", "Bhutan", "Bolivia",
+#             "Budapest", "Bosnia and Herzegovina", "Brazil", "Bulgaria", "Canada", "Cuba",
+#             "Czech Republic", "Dominican Republic", "Austria", "Belgium", "Cyprus", "Estonia",
+#             "Finland", "France", "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia",
+#             "Lithuania", "Luxembourg", "Malta", "Netherlands", "Portugal", "Slovakia",
+#             "Slovenia", "Georgia", "Iceland", "India", "Japan", "Madagascar", "Mexico",
+#             "Mongolia", "Nigeria", "Pakistan", "Peru", "Poland", "Romania", "Russia",
+#             "Singapore", "South Africa", "South Korea", "Sri Lanka", "Switzerland",
+#             "Tonga", "Turkey", "Ukraine", "United Kingdom", "United States", "Spain",
+#             "China", "Mexico", "Chile", "Colombia",
+#         ],
+#         "Value": [
+#             56768.97, 24.5, 9612.667, 1957.233, 5155.967, None, 138825.9, None, 167598.7,
+#             6954.4, 8330.2, 1424.333, None, 1631.167, 830173.1, 830173.1, 830173.1, 830173.1,
+#             830173.1, 830173.1, 830173.1, 830173.1, 830173.1, 830173.1, 830173.1,
+#             830173.1, 830173.1, 830173.1, 830173.1, 830173.1, 830173.1, 830173.1,
+#             830173.1, 8493.467, 5213.867, 2947.667, 277395.1, 1008.833, None, 551410.8,
+#             None, 83.83333, 1316.7, 10853.37, 30950.93, 67.03333, 1894.4, 4355.167,
+#             6666756.0, 1999.133, 11974.43, 19059.57, 2394415.0, 4345.767, 118178.4,
+#             7303386.0, 830173.1, 2900059, 823588, 1128952, 183052,
+#         ],
+#     }
+
+#     fig = px.choropleth(
+#         pd.DataFrame(country_data).assign(log_value = lambda df: np.log(df['Value'])),
+#         locations='Country',
+#         locationmode='country names',
+#         color='Value',
+#         scope="world",
+#         projection='equal earth',
+#         color_continuous_scale='plasma'
+#     )
+#     fig.update_geos(
+#         showcountries=True, 
+#         countrycolor="black",
+#         showocean=True,
+#         oceancolor="lightblue",
+#         showcoastlines=True,
+#     )
+#     fig.update_layout(
+#         title=title_format("Global Adoption"),
+#         font=dict(family="Lato, sans-serif"),
+#         paper_bgcolor="rgba(255,255,255,0)",
+#         plot_bgcolor="rgba(50,50,50,0)",
+#     )
+
+#     fig.update_traces(marker=dict(line=dict(color='black', width=0.5)))
+
+#     st.plotly_chart(fig, use_container_width=True)
+
+#     st.caption("""
+#     This visualization represents the global adoption of stablecoins across various countries. The color intensity indicates the aggregate volume traded for a single currency in each country. Countries with higher trading volumes are depicted with more intense colors, providing a clear view of where stablecoin adoption is most prevalent.
+#     """)
+
 with about_tab:
     st.markdown("### Coin Metrics Network Data")
     st.write("""
@@ -1093,3 +1164,5 @@ with about_tab:
     Coin Metrics ATLAS is a powerful tool that provides a unified view of both on-chain and market data. It enables users to perform in-depth analysis by combining network and market metrics, offering a holistic perspective on the cryptocurrency ecosystem. ATLAS is designed to support advanced research, trading strategies, and investment decisions by providing a comprehensive and integrated data platform.
     """)
 
+
+# %%
