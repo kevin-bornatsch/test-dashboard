@@ -965,7 +965,7 @@ with heat_tab:
         )
     date_selection = st.date_input(
         "Select date range",
-        value=(pd.to_datetime(TODAY, utc=True)-pd.Timedelta(months=2), pd.to_datetime(TODAY, utc=True)-pd.Timedelta(days=1)),
+        value=(pd.to_datetime(TODAY, utc=True)-pd.Timedelta(weeks=8), pd.to_datetime(TODAY, utc=True)-pd.Timedelta(days=1)),
         min_value=pd.to_datetime("2023-01-01", utc=True), 
         max_value=pd.to_datetime(TODAY, utc=True),
         format="YYYY/MM/DD"
