@@ -374,8 +374,8 @@ def fetch_data_concurrently():
 with st.spinner("Fetching data..."):
     st.session_state['data'] = fetch_data_concurrently()
     
-all_tab, bal_tab, heat_tab, md_tab,  about_tab = st.tabs( #adopt_tab,
-    ["All", "Balances", "Time Zone Activity", "Market Data", "About"] # "Adoption",
+all_tab, bal_tab, heat_tab, md_tab, about_tab = st.tabs( # adopt_tab, 
+    ["All", "Balances", "Time Zone Activity", "Market Data", "About"] # "Adoption", 
 )
 
 with all_tab:
@@ -965,7 +965,7 @@ with heat_tab:
         )
     date_selection = st.date_input(
         "Select date range",
-        value=(pd.to_datetime("2024-04-01", utc=True), pd.to_datetime(TODAY, utc=True)-pd.Timedelta(days=1)),
+        value=(pd.to_datetime(TODAY, utc=True)-pd.Timedelta(months=2), pd.to_datetime(TODAY, utc=True)-pd.Timedelta(days=1)),
         min_value=pd.to_datetime("2023-01-01", utc=True), 
         max_value=pd.to_datetime(TODAY, utc=True),
         format="YYYY/MM/DD"
@@ -1099,11 +1099,11 @@ with md_tab:
 #             "Czech Republic", "Dominican Republic", "Austria", "Belgium", "Cyprus", "Estonia",
 #             "Finland", "France", "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia",
 #             "Lithuania", "Luxembourg", "Malta", "Netherlands", "Portugal", "Slovakia",
-#             "Slovenia", "Georgia", "Iceland", "India", "Japan", "Madagascar", "Mexico",
+#             "Slovenia", "Georgia", "Iceland", "India", "Japan", "Madagascar",
 #             "Mongolia", "Nigeria", "Pakistan", "Peru", "Poland", "Romania", "Russia",
 #             "Singapore", "South Africa", "South Korea", "Sri Lanka", "Switzerland",
 #             "Tonga", "Turkey", "Ukraine", "United Kingdom", "United States", "Spain",
-#             "China", "Mexico", "Chile", "Colombia",
+#             "China", "Mexico", "Chile", "Colombia"
 #         ],
 #         "Value": [
 #             56768.97, 24.5, 9612.667, 1957.233, 5155.967, None, 138825.9, None, 167598.7,
@@ -1113,9 +1113,12 @@ with md_tab:
 #             830173.1, 8493.467, 5213.867, 2947.667, 277395.1, 1008.833, None, 551410.8,
 #             None, 83.83333, 1316.7, 10853.37, 30950.93, 67.03333, 1894.4, 4355.167,
 #             6666756.0, 1999.133, 11974.43, 19059.57, 2394415.0, 4345.767, 118178.4,
-#             7303386.0, 830173.1, 2900059, 823588, 1128952, 183052,
-#         ],
+#             7303386.0, 830173.1, 2900059, 823588, 1128952, 183052
+#         ]
 #     }
+
+#     # st.write(f"Number of countries: {len(country_data['Country'])}")
+#     # st.write(f"Number of values: {len(country_data['Value'])}")
 
 #     fig = px.choropleth(
 #         pd.DataFrame(country_data).assign(log_value = lambda df: np.log(df['Value'])),
