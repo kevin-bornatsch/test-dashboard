@@ -5,13 +5,13 @@ from functools import wraps
 # from turtle import onclick
 # from cycler import K
 
-import matplotlib.pyplot as plt
+# import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-import streamlit.components.v1 as components
+# import streamlit.components.v1 as components
 from streamlit_pills import pills
 from coinmetrics.api_client import CoinMetricsClient
 from sqlalchemy import create_engine
@@ -54,7 +54,7 @@ with col1:
 with col2:
     st.markdown("# ")
     
-    st.image('cm-dark-wordmark.svg', width='always', use_column_width=True)
+    st.image('cm-dark-wordmark.svg', use_column_width='always')
 
 # %%
 # TODO 
@@ -153,11 +153,12 @@ def format_with_suffix(value):
 
 @retry_on_exception()
 @st.cache_data(show_spinner=False, ttl=pd.Timedelta(hours=6))
-def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataFrame:
+def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> pd.DataFrame:
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
-        "dai", "busd", "gusd", "husd", "pax", "sai", "tusd",
-        "usdk", 'pyusd_eth', 'usdc_avaxc', 'usdt_avaxc', 'usdt_omni' #'tusd_avaxc',
+        "dai", "busd", "gusd", "husd", "pax", "sai", "tusd", # 'tusd_avaxc'
+        "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni',
+        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth  
     ]
     metrics = ["SplyCur"]
     cm_api_supplies = (
@@ -231,11 +232,12 @@ def fetch_stablecoin_supply(start_time="2019-01-01", end_time=TODAY) -> pd.DataF
 
 @retry_on_exception()
 @st.cache_data(show_spinner=False)
-def fetch_stablecoin_transfer_value(start_time="2019-01-01", end_time=TODAY) -> pd.DataFrame:
+def fetch_stablecoin_transfer_value(start_time:str="2019-01-01", end_time:str=TODAY) -> pd.DataFrame:
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd",
-        "usdk",
+        "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 
+        "eurc_eth", "tusd_trx", "fdusd_eth", 'usdt_omni', 
     ]
     metrics = ["TxTfrValAdjUSD"]
     stablecoin_transfer_value = (
@@ -278,8 +280,11 @@ def fetch_stablecoin_transfer_value(start_time="2019-01-01", end_time=TODAY) -> 
 @st.cache_data(show_spinner=False)
 def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
     asset_list=[
-        'usdc', 'usdt_eth', 'usdt_trx', #'usdt_sol', 'usdc_sol', 
-        'dai', 'busd', 'gusd', 'husd', 'pax', 'sai', 'tusd', 'usdk']
+        "usdc", "usdt_eth", "usdt_trx", #'usdt_sol', 'usdc_sol',
+        "dai", "busd", "gusd", "husd", "pax", "sai", "tusd", # 'tusd_avaxc'
+        "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni',
+        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth  
+    ]
     metric_list = [
             "AdrBalNtv0.1Cnt",
             "AdrBalNtv1Cnt",
@@ -305,8 +310,10 @@ def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
 @st.cache_data(show_spinner=False)
 def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
     asset_list = [
-        "usdc", "usdt_eth", "usdt_trx",  #'usdt_sol', 'usdc_sol',
-        "busd", "husd", "pax",
+        "usdc", "usdt_eth", "usdt_trx", # "usdt_sol" 
+        "busd", "husd", "pax", # 'tusd_avaxc', "dai", "sai", "tusd", "gusd"
+        "usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni', # usdk
+        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth  
     ]
     metric_list = [
             "TxTfrValBelUSD10kNtv",
@@ -331,8 +338,10 @@ def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
 @st.cache_data(show_spinner=False)
 def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
     md_asset_list = [
-        "usdc", "usdt", "cusd", "fdusd", "gusd", "husd",
-        "ousd", "pyusd", "susd", "usdd",
+        "usdc", "usdt", "dai", # "busd", 
+        "gusd", "husd", "pax", "tusd",
+        "usdk", "pyusd", "fdusd", "ousd",
+        "susd", "usdd",
     ]
     metric_list = [
         "volatility_realized_usd_rolling_7d",
