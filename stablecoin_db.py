@@ -152,7 +152,7 @@ def format_with_suffix(value):
     return formatted_value
 
 @retry_on_exception()
-@st.cache_data(show_spinner=False, ttl=pd.Timedelta(hours=6))
+@st.cache_data(show_spinner=False, ttl=pd.Timedelta(hours=6)) # pyright: ignore
 def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> pd.DataFrame:
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
@@ -261,7 +261,7 @@ def fetch_stablecoin_transfer_value(start_time:str="2019-01-01", end_time:str=TO
     )
     stablecoin_transfer_value["TxTfrValAdjUSD"] = pd.to_numeric(
         stablecoin_transfer_value["TxTfrValAdjUSD"], errors="coerce"
-    ).fillna(0)
+    ).fillna(0) # pyright: ignore
 
     # Group by 'asset' and resample by month
     stablecoin_transfer_value.set_index("time", inplace=True)
@@ -356,7 +356,7 @@ def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
             end_time=end_time,
             frequency="1d",
         )
-        .parallel(time_increment=pd.Timedelta(weeks=30))
+        .parallel(time_increment=pd.Timedelta(weeks=30)) # pyright: ignore
         .to_dataframe()
     )
 
@@ -635,7 +635,7 @@ with all_tab:
     st.markdown(f"#### Market Cap Trends by {agg_title_string}")
 
     # Display the DataFrame with sparklines using method chaining
-    reverse_func = lambda df: df[sorted(df.columns, reverse=False)]
+    reverse_func = lambda df: df[sorted(df.columns, reverse=False)] # ignore
     st.data_editor(
         pd.concat(
             [
@@ -760,7 +760,7 @@ with bal_tab:
     # Update layout for stacked area plot
     fig1.update_layout(
         title=title_format(
-            f"Balance Distribution Over Time for ${selected_asset_bal.upper()}"
+            f"Balance Distribution Over Time for ${selected_asset_bal.upper()}" # ignore
         ),
         xaxis_title="",
         yaxis_title="Address Count Under USD Value",
@@ -836,7 +836,7 @@ with bal_tab:
     # Update layout for the 100% stacked area plot
     fig2.update_layout(
         title=title_format(
-            f"Time Series of Transfer Values for ${selected_asset_tfrs.upper()} (100% Stacked)"
+            f"Time Series of Transfer Values for ${selected_asset_tfrs.upper()} (100% Stacked)" # ignore
         ),
         xaxis_title="",
         yaxis_title="Percentage of Total Transfer Value",
@@ -974,16 +974,19 @@ with heat_tab:
         )
     date_selection = st.date_input(
         "Select date range",
-        value=(pd.to_datetime(TODAY, utc=True)-pd.Timedelta(weeks=8), pd.to_datetime(TODAY, utc=True)-pd.Timedelta(days=1)),
+        value=(
+            pd.to_datetime(TODAY, utc=True)-pd.Timedelta(weeks=8), 
+            pd.to_datetime(TODAY, utc=True)-pd.Timedelta(days=1)
+        ), # pyright: ignore
         min_value=pd.to_datetime("2023-01-01", utc=True), 
         max_value=pd.to_datetime(TODAY, utc=True),
         format="YYYY/MM/DD"
     )
     
-    if len(date_selection) != 2:
+    if len(date_selection) != 2: # pyright: ignore
         st.error("Please select both start and end dates.")
     else:
-        select_start_date, select_end_date = date_selection
+        select_start_date, select_end_date = date_selection # pyright: ignore
         if select_start_date > select_end_date:
             st.error("Start date cannot be after end date.")
         elif (select_end_date - select_start_date).days > 30*3:
