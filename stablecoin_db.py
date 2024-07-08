@@ -54,22 +54,22 @@ with col1:
 with col2:
     st.markdown("# ")
     
-    st.image('cm-dark-wordmark.svg', use_column_width='always')
+    st.image('assets/cm-dark-wordmark.svg', use_column_width='always')
 
 # %%
 # TODO 
 # usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
 
 # Preload images in the global context
-with open("cm-dark-wordmark@2x.png", "rb") as image_file:
+with open("assets/cm-dark-wordmark@2x.png", "rb") as image_file:
     encoded_image = base64.b64encode(image_file.read()).decode()
 wordmark_image = f"data:image/png;base64,{encoded_image}"
 
-with open("cm-dark-symbol@2x.png", "rb") as image_file:
+with open("assets/cm-dark-symbol@2x.png", "rb") as image_file:
     encoded_image = base64.b64encode(image_file.read()).decode()
 watermark_image = f"data:image/png;base64,{encoded_image}"
 
-with open("cm-light-combination@2x.png", "rb") as image_file:
+with open("assets/cm-light-combination@2x.png", "rb") as image_file:
     encoded_image = base64.b64encode(image_file.read()).decode()
 light_combo_image = f"data:image/png;base64,{encoded_image}"
 
@@ -677,7 +677,7 @@ with all_tab:
 
 
     # Define a color palette
-    colors = px.colors.qualitative.Plotly
+    colors = px.colors.qualitative.Plotly + px.colors.qualitative.Pastel_r
 
     # Create the Plotly bar chart
     fig = px.bar(
