@@ -53,11 +53,11 @@ with col1:
     st.title('Stablecoin Dashboard', anchor="center")
 with col2:
     st.markdown("# ")
-    
+
     st.image('assets/cm-dark-wordmark.svg', use_column_width='always')
 
 # %%
-# TODO 
+# TODO
 # usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
 
 # Preload images in the global context
@@ -133,7 +133,7 @@ def add_images_to_figure(fig, light=False):
             )
         )
     return fig
-    
+
 def format_with_suffix(value):
     if not isinstance(value, (int, float)):
         return value
@@ -146,7 +146,7 @@ def format_with_suffix(value):
         formatted_value = f"${abs_value / 1e3:.2f} K"
     else:
         formatted_value = f"${abs_value:,.2f}"
-    
+
     if value < 0:
         return f"({formatted_value})"
     return formatted_value
@@ -158,7 +158,7 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd", # 'tusd_avaxc'
         "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni',
-        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth  
+        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth
     ]
     metrics = ["SplyCur"]
     cm_api_supplies = (
@@ -184,13 +184,13 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
         pd.concat([cm_api_supplies, db_supplies], axis=0)
         .assign(
             SplyCur=lambda df: np.where(
-                df['SplyCur'].notna(), 
-                df['SplyCur'], 
+                df['SplyCur'].notna(),
+                df['SplyCur'],
                 df['supply'].ffill()
                 ),
             time=lambda df: np.where(
-                df['time'].notna(), 
-                df['time'], 
+                df['time'].notna(),
+                df['time'],
                 pd.to_datetime(df['date'], utc=True)
                 ),
             asset=lambda df: np.where(
@@ -210,8 +210,8 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
             network=lambda df: np.where(
                 df['network'].notna(),
                 np.where(
-                    df['network'].str.capitalize().str.contains('Eth'), 
-                    'Ethereum', 
+                    df['network'].str.capitalize().str.contains('Eth'),
+                    'Ethereum',
                     df['network'].str.capitalize().replace({"Bsc": "BSC"})
                 ),
                 np.where(
@@ -236,8 +236,8 @@ def fetch_stablecoin_transfer_value(start_time:str="2019-01-01", end_time:str=TO
     asset_list = [
         "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd",
-        "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 
-        "eurc_eth", "tusd_trx", "fdusd_eth", 'usdt_omni', 
+        "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth",
+        "eurc_eth", "tusd_trx", "fdusd_eth", 'usdt_omni',
     ]
     metrics = ["TxTfrValAdjUSD"]
     stablecoin_transfer_value = (
@@ -283,7 +283,7 @@ def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
         "usdc", "usdt_eth", "usdt_trx", #'usdt_sol', 'usdc_sol',
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd", # 'tusd_avaxc'
         "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni',
-        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth  
+        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth
     ]
     metric_list = [
             "AdrBalNtv0.1Cnt",
@@ -310,10 +310,10 @@ def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
 @st.cache_data(show_spinner=False)
 def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
     asset_list = [
-        "usdc", "usdt_eth", "usdt_trx", # "usdt_sol" 
+        "usdc", "usdt_eth", "usdt_trx", # "usdt_sol"
         "busd", "husd", "pax", # 'tusd_avaxc', "dai", "sai", "tusd", "gusd"
         "usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni', # usdk
-        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth  
+        "eurc_eth", "tusd_trx", "fdusd_eth" # eurcv_eth
     ]
     metric_list = [
             "TxTfrValBelUSD10kNtv",
@@ -338,7 +338,7 @@ def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
 @st.cache_data(show_spinner=False)
 def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
     md_asset_list = [
-        "usdc", "usdt", "dai", # "busd", 
+        "usdc", "usdt", "dai", # "busd",
         "gusd", "husd", "pax", "tusd",
         "usdk", "pyusd", "fdusd", "ousd",
         "susd", "usdd",
@@ -377,28 +377,28 @@ def fetch_data_concurrently():
             add_script_run_ctx(t)
 
         results = {key: future.result() for key, future in futures.items()}
-    
+
     return results
 
 with st.spinner("Fetching data..."):
     st.session_state['data'] = fetch_data_concurrently()
-    
-all_tab, bal_tab, heat_tab, md_tab, about_tab = st.tabs( # adopt_tab, 
-    ["All", "Balances", "Time Zone Activity", "Market Data", "About"] # "Adoption", 
+
+all_tab, bal_tab, heat_tab, md_tab, about_tab = st.tabs( # adopt_tab,
+    ["All", "Balances", "Time Zone Activity", "Market Data", "About"] # "Adoption",
 )
 
 with all_tab:
     stablecoin_supply = st.session_state['data']['supply']
     stablecoin_transfer_value = st.session_state['data']['transfer_value']
 
-    # TOTAL STABLECOIN SUPPLY 
+    # TOTAL STABLECOIN SUPPLY
     def prepare_supplies(df):
         return (
             df
             .sort_values(by='time')
             .assign(
                 SplyCur=lambda df: np.where(
-                    df['id'].isin(['USDT_polygon', 'USDT_arbitrum']), # adjust bridged assets
+                    df['id'].isin(['USDT_polygon', 'USDT_arbitrum', 'USDT_optimism']), # adjust bridged assets
                     df['SplyCur'] * -1,
                     df['SplyCur']
                 )
@@ -410,7 +410,7 @@ with all_tab:
                 aggfunc="sum"
             )
         )
-    
+
     total_supply = (
         prepare_supplies(stablecoin_supply)
         .assign(
@@ -423,14 +423,14 @@ with all_tab:
     )
 
     formatted_total_supply = f"${total_supply['total'].div(1e9).iloc[-1]:.1f}B"
-    
+
     tether_supply = (
         prepare_supplies(stablecoin_supply)
         [['USDT']]
         .assign(
             delta=lambda x: x['USDT'].diff()
         )
-        
+
     )
 
     formatted_tether_supply = f"${tether_supply['USDT'].div(1e9).iloc[-1]:.1f}B"
@@ -471,11 +471,11 @@ with all_tab:
     # greatest_change_asset_idx = stablecoin_supply.groupby('asset')['SplyCur'].diff().abs().idxmax()
     # greatest_change_asset = stablecoin_supply.loc[greatest_change_asset_idx, 'asset']
     # greatest_change_value = stablecoin_supply.loc[greatest_change_asset_idx, 'SplyCur']
-    
+
     # greatest_change_network_idx = stablecoin_supply.groupby('network')['SplyCur'].diff().abs().idxmax()
     # greatest_change_network = stablecoin_supply.loc[greatest_change_network_idx, 'network']
     # greatest_change_network_value = stablecoin_supply.loc[greatest_change_network_idx, 'SplyCur']
-    
+
     # insights = {
     #     "total_supply": total_supply,
     #     "tether_supply": tether_supply,
@@ -490,7 +490,7 @@ with all_tab:
     with col1:
         delta_1 = total_supply['delta'].div(1e9).iloc[-1]
         # delta_color = "inverse" if delta_1 > 0 else "normal"
-        st.metric(label="#### Total Supply", 
+        st.metric(label="#### Total Supply",
                   value=formatted_total_supply,
                   delta=formatted_total_delta,
                 #   delta_color=delta_color,
@@ -499,7 +499,7 @@ with all_tab:
     with col2:
         delta_2 = tether_supply['delta'].div(1e9).iloc[-1]
         # delta_color = "inverse" if delta_2 > 0 else "normal"
-        st.metric(label="#### Tether Supply", 
+        st.metric(label="#### Tether Supply",
                   value=formatted_tether_supply,
                   delta=formatted_tether_delta,
                 #   delta_color=delta_color,
@@ -508,7 +508,7 @@ with all_tab:
     with col3:
         delta_3 = ethereum_supply['delta'].div(1e9).iloc[-1]
         # delta_color = "inverse" if delta_2 > 0 else "normal"
-        st.metric(label="#### Ethereum Supply", 
+        st.metric(label="#### Ethereum Supply",
                   value=formatted_ethereum_supply,
                   delta=formatted_ethereum_delta,
                 #   delta_color=delta_color,
@@ -520,15 +520,15 @@ with all_tab:
 
     # Streamlit toggle to switch between displaying asset names or network
     # display_option = st.radio("Display by:", ('Asset', 'Network'))
-    
+
     paragraph = f"""
-    As of today, the total stablecoin supply stands at **\{format_with_suffix(total_supply['total'].iloc[-1])}**. 
-    Tether (USDT) remains a dominant player with a supply of **\{format_with_suffix(tether_supply['USDT'].iloc[-1])}**, 
-    while Ethereum hosts a significant portion of the stablecoin market with a supply of **\{format_with_suffix(ethereum_supply['Ethereum'].iloc[-1])}**. 
+    As of today, the total stablecoin supply stands at **\{format_with_suffix(total_supply['total'].iloc[-1])}**.
+    Tether (USDT) remains a dominant player with a supply of **\{format_with_suffix(tether_supply['USDT'].iloc[-1])}**,
+    while Ethereum hosts a significant portion of the stablecoin market with a supply of **\{format_with_suffix(ethereum_supply['Ethereum'].iloc[-1])}**.
     # """
-    # The asset with the greatest change in supply is {insights['greatest_change_asset'].upper() if isinstance(insights['greatest_change_asset'], str) else insights['greatest_change_asset']}, 
-    # which saw a change of {format_with_suffix(insights['greatest_change_value'])}. 
-    # On the network side, {insights['greatest_change_network']} experienced the most significant change, 
+    # The asset with the greatest change in supply is {insights['greatest_change_asset'].upper() if isinstance(insights['greatest_change_asset'], str) else insights['greatest_change_asset']},
+    # which saw a change of {format_with_suffix(insights['greatest_change_value'])}.
+    # On the network side, {insights['greatest_change_network']} experienced the most significant change,
     # with a supply change of {format_with_suffix(insights['greatest_change_network_value'])}.
 
     # Display paragraph
@@ -541,7 +541,7 @@ with all_tab:
             ["Network", "Stablecoin"],
             ["🌐", "💵", ]
     )
-    display_option = True if display_type == 'Stablecoin' else False 
+    display_option = True if display_type == 'Stablecoin' else False
 
     if display_option:
         agg_title_string = "Asset"
@@ -555,20 +555,20 @@ with all_tab:
                         )
                         .rename(columns={'pure_asset':'Stablecoin'})
                         .pivot_table(
-                            index='time', 
-                            columns='Stablecoin', 
-                            values='SplyCur', 
+                            index='time',
+                            columns='Stablecoin',
+                            values='SplyCur',
                             aggfunc='sum')
                     )
-        
+
         pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
     else:
         agg_title_string = "Network"
         pivot_df = (stablecoin_supply
                         .rename(columns={'network': 'Network'})
-                        .pivot_table(index='time', 
-                                     columns='Network', 
-                                     values='SplyCur', 
+                        .pivot_table(index='time',
+                                     columns='Network',
+                                     values='SplyCur',
                                      aggfunc='sum')
         )
         pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
@@ -594,7 +594,7 @@ with all_tab:
     for i, column in enumerate(pivot_df.columns):
         fig.add_trace(go.Scatter(
             x=pivot_df.index, y=pivot_df[column].div(1e9),
-            mode='lines', stackgroup='one', 
+            mode='lines', stackgroup='one',
             name=column, line=dict(width=0.5),
             fill='tonexty', line_color=colors[i % len(colors)],
             hovertemplate = "$%{y:.1f}B",
@@ -629,8 +629,8 @@ with all_tab:
     )
 
     add_images_to_figure(fig)
-    
-    st.plotly_chart(fig, use_container_width=True) 
+
+    st.plotly_chart(fig, use_container_width=True)
 
     st.markdown(f"#### Market Cap Trends by {agg_title_string}")
 
@@ -646,7 +646,7 @@ with all_tab:
                 .drop(columns="time")
                 .T
                 .apply(
-                    lambda x: x.tail(180).fillna(0).tolist(), 
+                    lambda x: x.tail(180).fillna(0).tolist(),
                     axis=1
                 )
                 .rename("spark_line"),
@@ -784,7 +784,7 @@ with bal_tab:
 
     # Display the first plot in Streamlit
     st.plotly_chart(fig1, use_container_width=True)
-    
+
     # Streamlit widget for asset selection
     selected_asset_tfrs = st.selectbox(
         "Select an asset:",
@@ -826,10 +826,10 @@ with bal_tab:
     # Prepare data for a 100% stacked area plot
     for metric, label in metric_labels.items():
         fig2.add_trace(go.Scattergl(
-            x=filtered_transfer_data.index, 
-            y=(filtered_transfer_data[metric] / filtered_transfer_data['TotalTransferValue']), 
-            mode='lines', 
-            name=label, 
+            x=filtered_transfer_data.index,
+            y=(filtered_transfer_data[metric] / filtered_transfer_data['TotalTransferValue']),
+            mode='lines',
+            name=label,
             # stackgroup='one'
         ))
 
@@ -872,7 +872,7 @@ with heat_tab:
         AND day BETWEEN '{start_date}' AND '{end_date}'
         """
         return pd.read_sql(query, engine)
-    
+
     def plot_heatmaps(dfs, data_type="tx_count"):
         # Define trading hours for NYSE, HKSE, and LSE in UTC (24-hour format)
         trading_hours = {
@@ -880,7 +880,7 @@ with heat_tab:
             'HKSE': {'start': 1, 'end': 8},    # Hong Kong Stock Exchange: 9:00-16:00 HKT, converted to UTC
             'LSE': {'start': 8, 'end': 16},    # London Stock Exchange: 8:00-16:00 GMT, no conversion needed
         }
-        
+
         for df in dfs:
             try:
                 # Ensure the dataframe is filled with 0 for missing day/hour combinations
@@ -896,7 +896,7 @@ with heat_tab:
                     colorscale='plasma',
                     hovertemplate='Date: %{x}<br>Hour: %{y}:00<br>Value: %{z}<extra></extra>'
                 ))
-            
+
                 fig.update_layout(
                     title=title_format(f"${df.iloc[1].asset_name.upper()} Tx. Count Activity"),
                     xaxis_title='',
@@ -918,7 +918,7 @@ with heat_tab:
             except IndexError:
                 # st.dataframe(df)
                 st.error(f"{df.iloc[1].asset_name.upper()} not defined before {df['day']}")
-            
+
             # Add horizontal lines for trading hours and label them on the right hand side of the chart
             for market, hours in trading_hours.items():
                 fig.add_shape(
@@ -975,14 +975,14 @@ with heat_tab:
     date_selection = st.date_input(
         "Select date range",
         value=(
-            pd.to_datetime(TODAY, utc=True)-pd.Timedelta(weeks=8), 
+            pd.to_datetime(TODAY, utc=True)-pd.Timedelta(weeks=8),
             pd.to_datetime(TODAY, utc=True)-pd.Timedelta(days=1)
         ), # pyright: ignore
-        min_value=pd.to_datetime("2023-01-01", utc=True), 
+        min_value=pd.to_datetime("2023-01-01", utc=True),
         max_value=pd.to_datetime(TODAY, utc=True),
         format="YYYY/MM/DD"
     )
-    
+
     if len(date_selection) != 2: # pyright: ignore
         st.error("Please select both start and end dates.")
     else:
@@ -999,7 +999,7 @@ with heat_tab:
                 plot_heatmaps(heatmap_data, data_type='tx_count')
             elif selected_heat_data_type == 'Cumulative Change':
                 plot_heatmaps(heatmap_data, data_type='absolute_cumulative_change')
-            
+
 
 with md_tab:
     st.subheader("Market Data Metrics")
@@ -1142,7 +1142,7 @@ with md_tab:
 #         color_continuous_scale='plasma'
 #     )
 #     fig.update_geos(
-#         showcountries=True, 
+#         showcountries=True,
 #         countrycolor="black",
 #         showocean=True,
 #         oceancolor="lightblue",
