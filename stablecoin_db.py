@@ -700,7 +700,7 @@ with all_tab:
         legend_title="Stablecoin",
         xaxis=dict(type='date'),
         yaxis=dict(
-            tickformat="$.3~g",
+            tickformat="$,.0f",
             ticks="outside",
             ticksuffix="B",
         ),
