@@ -612,7 +612,7 @@ with all_tab:
         legend_title=f"{agg_title_string}s",
         xaxis=dict(type="date"),
         yaxis={
-                "tickformat":"$,.0f",
+                "tickformat":"$,.3~g",
                 "ticks":"outside",
                 "ticksuffix":"B"
         },
@@ -700,7 +700,7 @@ with all_tab:
         legend_title="Stablecoin",
         xaxis=dict(type='date'),
         yaxis=dict(
-            tickformat="$,.0f",
+            tickformat="$.3~g",
             ticks="outside",
             ticksuffix="B",
         ),
