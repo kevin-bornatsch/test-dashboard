@@ -1,3 +1,4 @@
+from os import getenv
 import base64
 import time as time_module
 from concurrent.futures import ThreadPoolExecutor
@@ -19,7 +20,7 @@ from streamlit.runtime.scriptrunner.script_run_context import add_script_run_ctx
 
 from utils import apply_custom_font
 
-client = CoinMetricsClient("mpiia0rX395GvaX7ilz1")
+client = CoinMetricsClient(getenv('CM_KEY', ''))
 TODAY = pd.Timestamp.today().strftime('%Y-%m-%d')
 DB_URL = "postgresql+psycopg2://u783hklb3afsoa:p79822135969961cc9dcc7a6456ee0da6a17e0a61fd4166fa53dce6ad5d6fbbbb@cb5ajfjosdpmil.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com:5432/d40qh4sr1em4ok"
 
@@ -30,20 +31,6 @@ st.set_page_config(
     layout="centered",
     initial_sidebar_state="expanded"
 )
-# Inject JavaScript to hide legends on mobile
-# components.html("""
-#     <script>
-#     function checkScreenSize() {
-#         const plotlyChart = document.querySelector('.js-plotly-plot');
-#         if (plotlyChart) {
-#             const newLayout = { showlegend: window.innerWidth > 768 };
-#             Plotly.relayout(plotlyChart, newLayout);
-#         }
-#     }
-#     window.onload = checkScreenSize;
-#     window.onresize = checkScreenSize;
-#     </script>
-# """, height=0)
 
 apply_custom_font()
 
@@ -217,7 +204,13 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
                 ),
                 np.where(
                     df['asset'].str.contains("_"),
-                    df['asset'].str.split("_").str[1].replace({'trx': 'Tron', 'sol': 'Solana', 'eth': 'Ethereum', 'avaxc': 'Avalanche', 'omni': "Omni"}),
+                    df['asset'].str.split("_").str[1].replace({
+                        'trx': 'Tron',
+                        'sol': 'Solana',
+                        'eth': 'Ethereum',
+                        'avaxc': 'Avalanche',
+                        'omni': "Omni"
+                    }),
                     "Ethereum"
                 )
             ),
@@ -415,7 +408,14 @@ with all_tab:
         )
 
     total_supply = (
-        prepare_supplies(stablecoin_supply)
+        stablecoin_supply
+        .sort_values(by='time')
+        .pivot_table(
+            index="time",
+            columns="pure_asset",
+            values="SplyCur",
+            aggfunc="sum"
+        )
         .assign(
             total=lambda x: x.sum(axis=1),
         )
@@ -763,7 +763,7 @@ with bal_tab:
     # Update layout for stacked area plot
     fig1.update_layout(
         title=title_format(
-            f"Balance Distribution Over Time for ${selected_asset_bal.upper()}" # ignore
+            f"Balance Distribution Over Time for ${selected_asset_bal.upper()}" # type: ignore
         ),
         xaxis_title="",
         yaxis_title="Address Count Under USD Value",
@@ -839,7 +839,7 @@ with bal_tab:
     # Update layout for the 100% stacked area plot
     fig2.update_layout(
         title=title_format(
-            f"Time Series of Transfer Values for ${selected_asset_tfrs.upper()} (100% Stacked)" # ignore
+            f"Time Series of Transfer Values for ${selected_asset_tfrs.upper()} (100% Stacked)" # type: ignore
         ),
         xaxis_title="",
         yaxis_title="Percentage of Total Transfer Value",

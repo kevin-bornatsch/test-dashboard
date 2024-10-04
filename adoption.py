@@ -21,9 +21,9 @@ import numpy as np
 from coinmetrics.api_client import CoinMetricsClient
 from datetime import datetime, timedelta
 import os
-from tqdm import tqdm 
+from tqdm import tqdm
 
-CM_KEY = os.getenv('CM_KEY')
+CM_KEY = os.getenv('CM_KEY', "")
 client = CoinMetricsClient(CM_KEY)
 
 # %%
@@ -159,7 +159,7 @@ fiat_to_country = {
 # %%
 filtered_df = market_catalog_df[market_catalog_df['market'].str.contains('|'.join(fiat_to_country.keys()))]
 
-filtered_df['Country'] = filtered_df['market'].apply(
+filtered_df['Country'] = filtered_df['market'].apply( # type: ignore
     lambda x: next((country for code, country in fiat_to_country.items() if code in x), None))
 
 filtered_df
@@ -199,5 +199,3 @@ error_assets
     .mean()
     .iloc[-1,]
 )
-
-
