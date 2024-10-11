@@ -156,6 +156,8 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
             start_time=start_time,
             end_time=end_time,
             frequency="1d",
+            ignore_forbidden_errors=True,
+            ignore_unsupported_errors=True
         )
         .parallel()
         .to_dataframe()
@@ -242,6 +244,8 @@ def fetch_stablecoin_transfer_value(start_time:str="2019-01-01", end_time:str=TO
             start_time=start_time,
             end_time=end_time,
             frequency="1d",
+            ignore_forbidden_errors=True,
+            ignore_unsupported_errors=True
         )
         .parallel()
         .to_dataframe()
@@ -296,6 +300,8 @@ def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
             start_time=start_time,
             end_time=end_time,
             frequency="1d",
+            ignore_forbidden_errors=True,
+            ignore_unsupported_errors=True
         )
         .parallel()
         .to_dataframe()
@@ -325,6 +331,8 @@ def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
             start_time=start_time,
             end_time=end_time,
             frequency="1d",
+            ignore_forbidden_errors=True,
+            ignore_unsupported_errors=True
         )
         .parallel()
         .to_dataframe()
