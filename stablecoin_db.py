@@ -41,7 +41,14 @@ with col1:
 with col2:
     st.markdown("# ")
 
-    st.image('assets/cm-dark-wordmark.svg', use_column_width='always')
+    st.markdown(
+        """<a href="https://coinmetrics.io">
+        <img src="data:image/svg+xml;base64,{}" width="100%">
+        </a>""".format(
+            base64.b64encode(open("assets/cm-dark-wordmark.svg", "rb").read()).decode()
+        ),
+        unsafe_allow_html=True,
+    )
 
 # %%
 # TODO
