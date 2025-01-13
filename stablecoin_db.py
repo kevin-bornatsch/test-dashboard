@@ -16,7 +16,7 @@ import streamlit as st
 from streamlit_pills import pills
 from coinmetrics.api_client import CoinMetricsClient
 from sqlalchemy import create_engine
-from streamlit.runtime.scriptrunner.script_run_context import add_script_run_ctx
+from streamlit.runtime.scriptrunner import add_script_run_ctx
 
 from utils import apply_custom_font
 
