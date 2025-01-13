@@ -149,11 +149,12 @@ def format_with_suffix(value):
 @st.cache_data(show_spinner=False, ttl=pd.Timedelta(hours=6)) # pyright: ignore
 def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> pd.DataFrame:
     asset_list = [
-        "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
-        "dai", "busd", "gusd", "husd", "pax", "sai", "tusd", # 'tusd_avaxc'
+        "usdc_eth", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
+        "dai", "busd", "gusd", "husd", "pax", "sai", "tusd_eth", # 'tusd_avaxc'
         "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni',
         "eurc_eth", "tusd_trx", "fdusd_eth", # eurcv_eth
         "pyusd_sol",
+        "buidl_eth", "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usdm_eth"
     ]
     metrics = ["SplyCur"]
     cm_api_supplies = (
@@ -237,11 +238,12 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
 @st.cache_data(show_spinner=False)
 def fetch_stablecoin_transfer_value(start_time:str="2019-01-01", end_time:str=TODAY) -> pd.DataFrame:
     asset_list = [
-        "usdc", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
-        "dai", "busd", "gusd", "husd", "pax", "sai", "tusd",
+        "usdc_eth", "usdc_sol", "usdt_eth", "usdt_trx", "usdt_sol",
+        "dai", "busd", "gusd", "husd", "pax", "sai", "tusd_eth",
         "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth",
         "eurc_eth", "tusd_trx", "fdusd_eth", 'usdt_omni',
-        "pyusd_sol"
+        "pyusd_sol",
+        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usdm_eth", "susde_eth", "usde.e_sol", "sdai_eth"
     ]
     metrics = ["TxTfrValAdjUSD"]
     stablecoin_transfer_value = (
@@ -286,10 +288,11 @@ def fetch_stablecoin_transfer_value(start_time:str="2019-01-01", end_time:str=TO
 @st.cache_data(show_spinner=False)
 def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
     asset_list=[
-        "usdc", "usdt_eth", "usdt_trx", #'usdt_sol', 'usdc_sol',
+        "usdc_eth", "usdt_eth", "usdt_trx", #'usdt_sol', 'usdc_sol',
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd", # 'tusd_avaxc'
         "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni',
         "eurc_eth", "tusd_trx", "fdusd_eth", # eurcv_eth
+        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth"
     ]
     metric_list = [
             "AdrBalNtv0.1Cnt",
@@ -318,11 +321,12 @@ def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
 @st.cache_data(show_spinner=False)
 def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
     asset_list = [
-        "usdc", "usdt_eth", "usdt_trx", # "usdt_sol"
+        "usdc_eth", "usdt_eth", "usdt_trx", # "usdt_sol"
         "busd", "husd", "pax", # 'tusd_avaxc', "dai", "sai", "tusd", "gusd"
         "usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni', # usdk
         "eurc_eth", "tusd_trx", "fdusd_eth", # eurcv_eth
-        "pyusd_sol"
+        "pyusd_sol",
+        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usde.e_sol"
     ]
     metric_list = [
             "TxTfrValBelUSD10kNtv",
@@ -353,6 +357,7 @@ def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
         "gusd", "husd", "pax", "tusd",
         "usdk", "pyusd", "fdusd", "ousd",
         "susd", "usdd",
+        "crvusd", "frax", "lusd", "usde", "usdm"
     ]
     metric_list = [
         "volatility_realized_usd_rolling_7d",
