@@ -155,7 +155,7 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
         "eurc_eth", "tusd_trx", "fdusd_eth", # eurcv_eth
         "pyusd_sol",
         "buidl_eth", "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usdm_eth"
-    ]
+    ] 
     metrics = ["SplyCur"]
     cm_api_supplies = (
         client.get_asset_metrics(
