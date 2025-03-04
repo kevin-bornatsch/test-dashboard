@@ -154,7 +154,8 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
         "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni',
         "eurc_eth", "tusd_trx", "fdusd_eth", # eurcv_eth
         "pyusd_sol",
-        "buidl_eth", "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usdm_eth"
+        "buidl_eth", "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usdm_eth", "usde_eth", 
+        "usdc_base.eth", "usdc_op.eth"
     ] 
     metrics = ["SplyCur"]
     cm_api_supplies = (
@@ -178,6 +179,7 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
             """
         # temp fix using ffill()
         db_supplies = pd.read_sql(query, connection).ffill()
+        print(db_supplies)
     return (
         pd.concat([cm_api_supplies, db_supplies], axis=0)
         .assign(
@@ -219,7 +221,9 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
                         'sol': 'Solana',
                         'eth': 'Ethereum',
                         'avaxc': 'Avalanche',
-                        'omni': "Omni"
+                        'omni': "Omni",
+                        'base.eth': "Base",
+                        'op.eth': "Optimism"
                     }),
                     "Ethereum"
                 )
@@ -243,7 +247,8 @@ def fetch_stablecoin_transfer_value(start_time:str="2019-01-01", end_time:str=TO
         "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth",
         "eurc_eth", "tusd_trx", "fdusd_eth", 'usdt_omni',
         "pyusd_sol",
-        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usdm_eth", "susde_eth", "usde.e_sol", "sdai_eth"
+        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usdm_eth", "susde_eth", "usde.e_sol", "sdai_eth",
+        "usdc_base.eth", "usdc_op.eth"
     ]
     metrics = ["TxTfrValAdjUSD"]
     stablecoin_transfer_value = (
@@ -292,7 +297,8 @@ def fetch_act_balances(start_time="2019-01-01", end_time=TODAY):
         "dai", "busd", "gusd", "husd", "pax", "sai", "tusd", # 'tusd_avaxc'
         "usdk","usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni',
         "eurc_eth", "tusd_trx", "fdusd_eth", # eurcv_eth
-        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth"
+        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth",
+        "usdc_base.eth", "usdc_op.eth"
     ]
     metric_list = [
             "AdrBalNtv0.1Cnt",
@@ -326,7 +332,8 @@ def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
         "usdc_avaxc", "usdc_trx", "usdt_avaxc", "pyusd_eth", 'usdt_omni', # usdk
         "eurc_eth", "tusd_trx", "fdusd_eth", # eurcv_eth
         "pyusd_sol",
-        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usde.e_sol"
+        "crvusd_eth", "frax_eth", "lusd_eth", "usdd_eth", "usde_eth", "usde.e_sol",
+        "usdc_base.eth", "usdc_op.eth"
     ]
     metric_list = [
             "TxTfrValBelUSD10kNtv",
