@@ -32,7 +32,7 @@ col2.metric(label='CURRENT TIME', value=get_time(), help='Time the dashboard was
 col3.metric(label='LATEST PREDICTION MADE AT', value=str(df['Prediction Time'][0])[11:-6] + " UTC")
 col3.caption("Prediction made for one hour from timestamp.")
 col4.metric(label='NEXT EVALUATION EXPECTED AT', value=str(query_next_eval()))
-col4.caption("Evaluations assess price at timestamp to price predicted 1 hour ago.")
+col4.caption("Evaluations compare the price at the time of evaluation to the price predicted by miners 1 hour ago.")
 
 st.divider()
 
