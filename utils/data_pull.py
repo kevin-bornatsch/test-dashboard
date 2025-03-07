@@ -35,7 +35,11 @@ def get_latest_rr(asset:str, frequency:str):
 @st.cache_data(ttl=ttl, show_spinner="Querying Data...")
 def fetch_data_from_db():
     """
-    Fetch prediction data from database with caching for the last 24h
+    Fetch prediction data from database with caching for the last 24h.
+
+    Then process the data and return the required dataframes and metrics for display on the streamlit app.
+
+    This approach optimizes memory usage by not storing the same dataframe multiple times.
     
     Returns:
     pl.DataFrame: The query results as a DataFrame
@@ -107,9 +111,59 @@ def fetch_data_from_db():
     df = pl.DataFrame(df_results)
     df = df.cast({'prediction_time':pl.Datetime(time_zone='UTC')})
     df = df.cast({'evaluation_time':pl.Datetime(time_zone='UTC')})
-
     print('Queried DB for data')
-    return df
+
+    print('Calculating top predictions')
+    df_top_20 = df.head(20)
+    top20_interval_lower = df_top_20['interval_lower'].mean()
+    top20_interval_upper = df_top_20['interval_upper'].mean()
+    top20_point_prediction = df_top_20['point_prediction'].mean()
+
+    df_top = df.head(1)
+    top_miner = df_top['miner_hotkey'][0]
+    top_interval_lower = df_top['interval_lower'][0]
+    top_interval_upper = df_top['interval_upper'][0]
+    top_point_prediction = df_top['point_prediction'][0]
+    print('Calculated top predictions')
+
+    print('Creating Leadboard')
+    start_time = df['evaluation_time'].min().strftime('%Y-%m-%dT%H:%M:%S')
+    df = df.with_columns(pl.col('evaluation_time').dt.replace_time_zone(None))
+    data = client.get_asset_metrics(
+        assets='btc',
+        metrics='ReferenceRateUSD',
+        frequency='1s',
+        start_time=start_time,
+        page_size=10000
+    ).to_list()
+    data = pl.DataFrame(data).select(['time', 'ReferenceRateUSD']).with_columns(pl.col('time').str.strptime(pl.Datetime, '%Y-%m-%dT%H:%M:%S%.fZ')).sort(by='time')
+    df = df.join(data, how='left', left_on='evaluation_time', right_on='time', maintain_order="left")
+    df = df.rename({"ReferenceRateUSD":"CM Reference Rate at Eval Time"}).cast({'CM Reference Rate at Eval Time':pl.Float64})
+    try:
+        df = df.with_columns(
+            pl.col("interval_lower").map_elements(lambda x: f"${x:,.2f}", return_dtype=pl.Utf8).alias("Interval Lower Bound"),
+            pl.col("interval_upper").map_elements(lambda x: f"${x:,.2f}", return_dtype=pl.Utf8).alias("Interval Upper Bound"),
+            pl.col("point_prediction").map_elements(lambda x: f"${x:,.2f}", return_dtype=pl.Utf8).alias("Point Forecast"),
+            pl.col("CM Reference Rate at Eval Time").map_elements(lambda x: f"${x:,.2f}" if x is not None else "N/A", return_dtype=pl.Utf8).alias("CM Reference Rate at Eval Time")
+        )
+        df = df.drop(["interval_lower", "interval_upper", "point_prediction"])
+    except Exception as e:
+        print("Error formatting columns:", e)
+    
+    df = df.rename({
+        'miner_hotkey': 'Miner Hotkey',
+        'evaluation_time': 'Evaluation Time',
+        'prediction_time': 'Prediction Time',
+        'avg_reward': 'Avg Reward',
+        'ranking': 'Rank',
+        'miner_uid':'Miner UID'
+    })
+
+    # df = df.with_row_count(name='Rank', offset=1)
+    df = df.select(['Rank', 'Miner Hotkey', 'Prediction Time', 'Evaluation Time', 'Interval Lower Bound', "Interval Upper Bound", "Point Forecast", "CM Reference Rate at Eval Time", "Avg Reward", "Miner UID"])
+    print('Created Leadboard')
+
+    return df, top20_interval_lower, top20_interval_upper, top20_point_prediction, top_miner, top_interval_lower, top_interval_upper, top_point_prediction
 
 # @st.cache_data(ttl=ttl)
 def get_latest_next_prediction(_df:pl.DataFrame):
@@ -190,38 +244,6 @@ def query_next_eval():
     print('Queried DB for next eval time')
     return next_evaluation.strftime('%H:%M:%S %Z')
 
-@st.cache_data(ttl=ttl)
-def time_to_next_prediction():
-    latest_prediction = query_latest_prediction()
-    latest_prediction = datetime.strptime(latest_prediction, '%Y-%m-%d %H:%M:%S %Z').replace(tzinfo=timezone.utc)
-    # Add 5 minutes
-    dt_plus_5 = latest_prediction + timedelta(minutes=5)
-
-    # Get the current time
-    current_time = datetime.now(dt.UTC)
-
-    # Calculate the difference
-    time_difference = dt_plus_5 - current_time
-
-    return time_difference
-
-@st.cache_data(ttl=ttl, show_spinner=False)
-def top_predictions(_df:pl.DataFrame):
-    print('Calculating top predictions')
-    # print(_df)
-    df_top_20 = _df.head(20)
-    top20_interval_lower = df_top_20['interval_lower'].mean()
-    top20_interval_upper = df_top_20['interval_upper'].mean()
-    top20_point_prediction = df_top_20['point_prediction'].mean()
-
-    df_top = _df.head(1)
-    top_miner = df_top['miner_hotkey'][0]
-    top_interval_lower = df_top['interval_lower'][0]
-    top_interval_upper = df_top['interval_upper'][0]
-    top_point_prediction = df_top['point_prediction'][0]
-
-    print('Calculated top predictions')
-    return top20_interval_lower, top20_interval_upper, top20_point_prediction, top_miner, top_interval_lower, top_interval_upper, top_point_prediction
 
 @st.cache_data(ttl=ttl, show_spinner=False)
 def leaderboard(_df:pl.DataFrame):
@@ -262,7 +284,7 @@ def leaderboard(_df:pl.DataFrame):
     df = df.select(['Rank', 'Miner Hotkey', 'Prediction Time', 'Evaluation Time', 'Interval Lower Bound', "Interval Upper Bound", "Point Forecast", "CM Reference Rate at Eval Time", "Avg Reward", "Miner UID"])
 
     print('Created Leadboard')
-    return df, data
+    return df
 
 # @st.cache_data(ttl=ttl, show_spinner="Querying data for Miner Leaderboard")
 # def query_top_miners():
