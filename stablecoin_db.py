@@ -67,6 +67,69 @@ with open("assets/cm-light-combination@2x.png", "rb") as image_file:
     encoded_image = base64.b64encode(image_file.read()).decode()
 light_combo_image = f"data:image/png;base64,{encoded_image}"
 
+def calculate_top_stablecoins(stablecoin_supply, last_n_days=90):
+    """
+    Calculates the total supply of stablecoins over time, categorizing the top 10
+    (determined by the last n days) individually and grouping the rest into an
+    "Others" category.
+
+    Args:
+        stablecoin_supply (pd.DataFrame): DataFrame containing stablecoin supply data
+                                          with columns including 'id', 'time', and 'SplyCur'.
+        last_n_days (int): Number of days to consider when determining the top 10
+                           stablecoins. Defaults to 90.
+
+    Returns:
+        pd.DataFrame: DataFrame with the total supply of the top stablecoins
+                      and the "Others" category over time.
+    """
+
+    # Create 'pure_asset' column (Stablecoin name)
+    stablecoin_supply = stablecoin_supply.assign(
+        pure_asset=lambda df: np.where(
+            df['id'].str.contains("_"),
+            df['id'].str.split("_").str[0].replace({"USDE": "USDe"}),
+            df['id']
+        )
+    ).rename(columns={'pure_asset': 'Stablecoin'})
+
+    # Ensure 'time' is datetime
+    stablecoin_supply['time'] = pd.to_datetime(stablecoin_supply['time'])
+
+    # Calculate the date from n days ago
+    cutoff_date = stablecoin_supply['time'].max() - pd.Timedelta(days=last_n_days)
+
+    # Filter the DataFrame to include only the last N days
+    recent_stablecoin_supply = stablecoin_supply[stablecoin_supply['time'] >= cutoff_date]
+
+    # Calculate total supply for each stablecoin over the *last N days*
+    total_supply_by_stablecoin = recent_stablecoin_supply.groupby('Stablecoin')['SplyCur'].sum().sort_values(ascending=False)
+
+    # Identify the top 10 stablecoins based on recent activity
+    top_10_stablecoins = total_supply_by_stablecoin.head(10).index.tolist()
+
+    # Create 'Stablecoin_Category' column: Top 10 or 'Others'
+    stablecoin_supply = stablecoin_supply.assign(
+        Stablecoin=lambda df: np.where(
+            df['Stablecoin'].isin(top_10_stablecoins),
+            df['Stablecoin'],
+            'Others'
+        )
+    )
+
+    # Pivot the table to get the supply of each category over time
+    pivot_df = stablecoin_supply.pivot_table(
+        index='time',
+        columns='Stablecoin',
+        values='SplyCur',
+        aggfunc='sum'
+    )
+
+    # Ensure 'Others' column exists (in case it's empty)
+    if 'Others' not in pivot_df.columns:
+        pivot_df['Others'] = 0.  # Initialize with zero
+
+    return pivot_df
 
 def title_format(text, font_family="Lato, sans-serif", weight="bold", size=24):
     return {
@@ -179,9 +242,7 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
             """
         # temp fix using ffill()
         db_supplies = pd.read_sql(query, connection).ffill()
-        print(db_supplies)
-    return (
-        pd.concat([cm_api_supplies, db_supplies], axis=0)
+        combined = (pd.concat([cm_api_supplies, db_supplies], axis=0)
         .assign(
             SplyCur=lambda df: np.where(
                 df['SplyCur'].notna(),
@@ -234,7 +295,9 @@ def fetch_stablecoin_supply(start_time:str="2019-01-01", end_time:str=TODAY) -> 
                 df['id']
                 )
         )
-        .drop(columns=["date", "supply", "token"])
+        .drop(columns=["date", "supply", "token"])) # replaced by `time`, SplyCur, asset
+    return (
+        combined
     )
 
 
@@ -575,23 +638,7 @@ with all_tab:
 
     if display_option:
         agg_title_string = "Asset"
-        pivot_df = (stablecoin_supply
-                        .assign(
-                            pure_asset=lambda df: np.where(
-                                df['id'].str.contains("_"),
-                                df['id'].str.split("_").str[0].replace({"USDE":"USDe"}),
-                                df['id']
-                            )
-                        )
-                        .rename(columns={'pure_asset':'Stablecoin'})
-                        .pivot_table(
-                            index='time',
-                            columns='Stablecoin',
-                            values='SplyCur',
-                            aggfunc='sum')
-                    )
-
-        pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
+        pivot_df = calculate_top_stablecoins(stablecoin_supply)
     else:
         agg_title_string = "Network"
         pivot_df = (stablecoin_supply
@@ -652,7 +699,7 @@ with all_tab:
                 xref="paper",
                 yref="paper",
                 showarrow=False,
-                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data</a>",
+                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data and CM Labs. Top 10 based on last 90 d.</a>",
                 font=dict(size=14)
             )
         ]
@@ -664,26 +711,37 @@ with all_tab:
 
     st.markdown(f"#### Market Cap Trends by {agg_title_string}")
 
-    # Display the DataFrame with sparklines using method chaining
-    reverse_func = lambda df: df[sorted(df.columns, reverse=False)] # ignore
-    st.data_editor(
-        pd.concat(
+    display_df = pd.concat(
             [
-                reverse_func(pivot_df).iloc[-1].rename('Market Cap'),
-                reverse_func(pivot_df).diff().iloc[-1].rename('1D Change'),
-                reverse_func(pivot_df)
+                pivot_df.iloc[-1].div(1e9).rename('Market Cap'),
+                pivot_df.diff().iloc[-1].div(1e6).rename('1D Change'),
+                (pivot_df
                 .reset_index()
                 .drop(columns="time")
                 .T
                 .apply(
-                    lambda x: x.tail(180).fillna(0).tolist(),
+                    lambda x: x.tail(180).fillna(0).div(1e6).tolist(),
                     axis=1
                 )
-                .rename("spark_line"),
+                .rename("spark_line")),
             ]
-        , axis=1).applymap(format_with_suffix),
+        , axis=1).sort_values(by='Market Cap', ascending=False)
+
+    # Display the DataFrame with sparklines using method chaining
+    st.data_editor(
+        display_df,
         use_container_width=True,
         column_config={
+            "Market Cap": st.column_config.NumberColumn(
+                "Market Cap",
+                format="$ %.2f B",
+                help="Current market cap",
+            ),
+            "1D Change": st.column_config.NumberColumn(
+                "1D Change",
+                format="$ %.2f M",
+                help="1 day change in million",
+            ),
             "spark_line": st.column_config.AreaChartColumn(
                 "Supply last 6 months",
                 width="medium",

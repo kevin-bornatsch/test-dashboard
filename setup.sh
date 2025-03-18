@@ -2,7 +2,7 @@ mkdir -p ~/.streamlit/
 
 echo "\
 [general]\n\
-email = \"matias.andrade@coinmetrics.io\"\n\
+email = \"matthias.funke@coinmetrics.io\"\n\
 " > ~/.streamlit/credentials.toml
 
 echo "\
