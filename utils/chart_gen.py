@@ -104,7 +104,7 @@ def multi_line_chart(_df:pl.DataFrame,title_str='', data_source=Union[DataSource
         pl.col('Point Forecast').str.replace(',', '').str.slice(1).cast(pl.Float64),
         pl.col('CM Reference Rate at Eval Time').str.replace(',', '').str.slice(1).cast(pl.Float64)
     )
-    print(df)
+    # print(df)
     df = df.group_by('Evaluation Time').agg(pl.col('Interval Lower Bound').mean(), pl.col('Interval Upper Bound').mean(), pl.col('Point Forecast').mean(), pl.col('CM Reference Rate at Eval Time').mean()).sort(by='Evaluation Time')
     plots = []
     plots.append(

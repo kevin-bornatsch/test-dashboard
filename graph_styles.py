@@ -46,6 +46,11 @@ graph_style = go.Layout(
         colorway=CM_CHART_COLORS,
         font={'family':"Lato, sans-serif"},
         hovermode='x unified',
+        # hoverlabel={'namelength':1},
+        xaxis={
+            'hoverformat':'%b %d, %Y %H:%M:%S UTC',  # Format with UTC label
+            'title_text':"Time (UTC)"
+        },
         legend={
             'yanchor':'bottom',
             'y':-0.55,
