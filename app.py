@@ -2,6 +2,7 @@ import streamlit as st
 from streamlit_autorefresh import st_autorefresh
 from analytics_tab import render_analytics_tab
 
+
 import formatting
 from settings import ttl
 
