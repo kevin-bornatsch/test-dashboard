@@ -1,0 +1,15 @@
+stages:
+  - deploy
+
+deploy_to_heroku:
+  stage: deploy
+  image: python:3.9
+  script:
+    - pip install dpl
+    - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_API_KEY
+  environment:
+    name: production
+    url: https://$HEROKU_APP_NAME.herokuapp.com
+  when: manual
+  only:
+    - master
