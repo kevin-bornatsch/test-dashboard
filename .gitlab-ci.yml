@@ -3,7 +3,7 @@ stages:
 
 deploy_to_heroku:
   stage: deploy
-  image: python:3.9
+  image: python:3.12
   script:
     - pip install dpl
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_API_KEY
