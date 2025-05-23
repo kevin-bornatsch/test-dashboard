@@ -5,7 +5,8 @@ deploy_to_heroku:
   stage: deploy
   image: python:3.12
   script:
-    - pip install dpl
+    - uv venv
+    - source .venv/bin/activate
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_API_KEY
   environment:
     name: production
