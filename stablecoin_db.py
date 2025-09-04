@@ -424,7 +424,7 @@ def fetch_transfer_ab(start_time="2019-01-01", end_time=TODAY):
 def fetch_md(start_time="2021-01-01", end_time=TODAY) -> pd.DataFrame:
     md_asset_list = [
         "usdc", "usdt", "dai", # "busd",
-        "gusd", "husd", "pax", "tusd",
+        "gusd", "husd", "usdp", "tusd",
         "usdk", "pyusd", "fdusd", "ousd",
         "susd", "usdd",
         "crvusd", "frax", "lusd", "usde", "usdm"
@@ -1041,16 +1041,16 @@ with heat_tab:
                 "dai",
                 "eurc_eth",
                 "gusd",
-                "pax",
+                "usdp",
                 "pyusd_eth",
-                "usdc",
+                "usdc_eth",
                 "usdc_trx",
                 "usdt_eth",
                 "usdt_trx",
                 "usdc_avaxc",
                 "usdt_avaxc",
             ],
-            default=["usdc", "usdt_eth", "usdt_trx"],
+            default=["usdc_eth", "usdt_eth", "usdt_trx"],
         )
 
     with col2:
