@@ -5,7 +5,11 @@ import streamlit as st
 
 GA_ID = "google_analytics"
 GA_SCRIPT = """
-<!-- Google tag (gtag.js) -->
+<!-- Usercentrics CMP -->
+<script src="https://web.cmp.usercentrics.eu/modules/autoblocker.js"></script>
+<script id="usercentrics-cmp" src="https://web.cmp.usercentrics.eu/ui/loader.js" data-settings-id="PJLLbgpRTnOkWH" async></script>
+
+<!-- Google Tags: GA4 + Google Ads -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-G2YZHL7TF0"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -13,6 +17,7 @@ GA_SCRIPT = """
   gtag('js', new Date());
 
   gtag('config', 'G-G2YZHL7TF0');
+  gtag('config', 'AW-10926336092');
 </script>
 """
 
