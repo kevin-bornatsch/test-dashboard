@@ -22,17 +22,55 @@ GA_SCRIPT = """
 """
 
 def inject_ga():
-    
-    index_path = pathlib.Path(st.__file__).parent / "static" / "index.html"
-    soup = BeautifulSoup(index_path.read_text(), features="html.parser")
-    if not soup.find(id=GA_ID): 
-        bck_index = index_path.with_suffix('.bck')
-        if bck_index.exists():
-            shutil.copy(bck_index, index_path)  
-        else:
-            shutil.copy(index_path, bck_index)  
-        html = str(soup)
-        new_html = html.replace('<head>', '<head>\n' + GA_SCRIPT)
-        index_path.write_text(new_html)
+    """Inject GA into Streamlit's index.html before app starts"""
+    try:
+        # Find streamlit package location
+        import streamlit
+        index_path = pathlib.Path(streamlit.__file__).parent / "static" / "index.html"
 
-inject_ga()
+        if not index_path.exists():
+            print(f"Index file not found at {index_path}")
+            return
+
+        # Read and parse the HTML
+        html_content = index_path.read_text(encoding='utf-8')
+        soup = BeautifulSoup(html_content, 'html.parser')
+
+        # Check if already injected
+        if soup.find(id=GA_ID):
+            print("Google Analytics already injected, skipping...")
+            return
+
+        # Create backup if it doesn't exist
+        bck_index = index_path.with_suffix('.bck')
+        if not bck_index.exists():
+            shutil.copy(index_path, bck_index)
+            print(f"Created backup at {bck_index}")
+
+        # Find the head tag
+        head = soup.find('head')
+        if not head:
+            print("No <head> tag found in index.html")
+            return
+
+        # Create marker tag
+        marker = soup.new_tag('div', id=GA_ID, style='display:none;')
+
+        # Parse GA script
+        ga_soup = BeautifulSoup(GA_SCRIPT, 'html.parser')
+
+        # Insert at the end of head (so Streamlit's scripts load first)
+        head.append(marker)
+        for tag in ga_soup:
+            if tag.name:
+                head.append(tag)
+
+        # Write back
+        index_path.write_text(str(soup), encoding='utf-8')
+        print(f"Successfully injected Google Analytics into {index_path}")
+
+    except Exception as e:
+        print(f"Error injecting GA: {e}")
+
+if __name__ == "__main__":
+    inject_ga()
