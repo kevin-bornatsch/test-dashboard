@@ -13,22 +13,39 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 # import streamlit.components.v1 as components
-from streamlit_pills import pills
+# from streamlit_pills import pills  # No longer used after widemode layout change
 from coinmetrics.api_client import CoinMetricsClient
 from sqlalchemy import create_engine
 from streamlit.runtime.scriptrunner import add_script_run_ctx
 
 from utils import apply_custom_font
 
+# Dark mode colors (from styling guide)
+COLOR_BACKGROUND = "#000000"
+COLOR_GRID = "#1A1A1A"
+COLOR_AXIS = "#333333"
+COLOR_AXIS_TEXT = "#FFFFFF"
+COLOR_TALOS = "#22CAAD"
+
+# Asset colors
+COLOR_BTC = "#F0A211"
+COLOR_ETH = "#00BCD6"
+COLOR_SOL = "#1EBC9C"
+COLOR_GOLD = "#9258D7"
+
 client = CoinMetricsClient(getenv('CM_KEY', ''))
 TODAY = pd.Timestamp.today().strftime('%Y-%m-%d')
 DB_URL = "postgresql+psycopg2://u783hklb3afsoa:p79822135969961cc9dcc7a6456ee0da6a17e0a61fd4166fa53dce6ad5d6fbbbb@cb5ajfjosdpmil.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com:5432/d40qh4sr1em4ok"
 
 
+# Load favicon for page config
+from PIL import Image
+favicon = Image.open("assets/talos_logos/favicon.png")
+
 st.set_page_config(
-    page_title="Coin Metrics Stablecoin Dashboard",
-    page_icon="💵",
-    layout="centered",
+    page_title="Stablecoin Dashboard",
+    page_icon=favicon,
+    layout="wide",
     initial_sidebar_state="expanded"
 )
 
@@ -42,10 +59,12 @@ with col2:
     st.markdown("# ")
 
     st.markdown(
-        """<a href="https://coinmetrics.io">
-        <img src="data:image/svg+xml;base64,{}" width="100%">
-        </a>""".format(
-            base64.b64encode(open("assets/cm-dark-wordmark.svg", "rb").read()).decode()
+        """<div style="text-align: right;">
+        <a href="https://talos.com">
+        <img src="data:image/png;base64,{}" width="25%">
+        </a>
+        </div>""".format(
+            base64.b64encode(open("assets/talos_logos/Talos _ Primary_white_green_RGB.png", "rb").read()).decode()
         ),
         unsafe_allow_html=True,
     )
@@ -54,18 +73,10 @@ with col2:
 # TODO
 # usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
 
-# Preload images in the global context
-with open("assets/cm-dark-wordmark@2x.png", "rb") as image_file:
+# Preload brandmark image for chart watermarks
+with open("assets/talos_logos/Talos _ Brandmark_white_mono_RGB.png", "rb") as image_file:
     encoded_image = base64.b64encode(image_file.read()).decode()
-wordmark_image = f"data:image/png;base64,{encoded_image}"
-
-with open("assets/cm-dark-symbol@2x.png", "rb") as image_file:
-    encoded_image = base64.b64encode(image_file.read()).decode()
-watermark_image = f"data:image/png;base64,{encoded_image}"
-
-with open("assets/cm-light-combination@2x.png", "rb") as image_file:
-    encoded_image = base64.b64encode(image_file.read()).decode()
-light_combo_image = f"data:image/png;base64,{encoded_image}"
+brandmark_image = f"data:image/png;base64,{encoded_image}"
 
 def calculate_top_stablecoins(stablecoin_supply, last_n_days=90):
     """
@@ -131,11 +142,20 @@ def calculate_top_stablecoins(stablecoin_supply, last_n_days=90):
 
     return pivot_df
 
-def title_format(text, font_family="Lato, sans-serif", weight="bold", size=24):
+def title_format(text, font_family="Urbanist, sans-serif", weight="bold", size=24):
     return {
         "text": f"<b>{text}</b>",
-        "font": {"family": font_family, "weight": weight, "size": size},
+        "font": {"family": font_family, "weight": weight, "size": size, "color": COLOR_AXIS_TEXT},
     }
+
+# Dark mode layout template for Plotly charts
+# Note: xaxis and yaxis are configured per-chart since each has different settings
+DARK_LAYOUT = dict(
+    paper_bgcolor=COLOR_BACKGROUND,
+    plot_bgcolor=COLOR_BACKGROUND,
+    font=dict(family="Urbanist, sans-serif", color=COLOR_AXIS_TEXT),
+    legend=dict(font=dict(color=COLOR_AXIS_TEXT))
+)
 
 @st.cache_resource
 def get_engine(db_url):
@@ -157,38 +177,18 @@ def retry_on_exception(max_retries=3, wait_seconds=3):
     return decorator
 
 def add_images_to_figure(fig, light=False):
+    """Add centered Talos brandmark watermark to chart."""
     fig.add_layout_image(
         dict(
-            source=wordmark_image,
+            source=brandmark_image,
             xref="x domain", yref="y domain",
-            x=1, y=1.05,
-            sizex=0.23, sizey=0.23,
-            xanchor="right", yanchor="bottom",
+            x=0.5, y=0.5,
+            sizex=0.3, sizey=0.3,
+            xanchor="center", yanchor="middle",
+            opacity=0.5,
             sizing='contain'
         )
     )
-    if light:
-        fig.add_layout_image(
-            dict(
-                source=light_combo_image,
-                xref="x domain", yref="y domain",
-                x=0.95, y=0.1,
-                sizex=0.5, sizey=0.5,
-                xanchor="right", yanchor="bottom",
-                opacity=0.35
-            )
-        )
-    else:
-        fig.add_layout_image(
-            dict(
-                source=watermark_image,
-                xref="x domain", yref="y domain",
-                x=0.8, y=0.3,
-                sizex=0.3, sizey=0.3,
-                xanchor="center", yanchor="middle",
-                opacity=0.35
-            )
-        )
     return fig
 
 def format_with_suffix(value):
@@ -609,147 +609,196 @@ with all_tab:
                   )
     col1, col2, col3 = st.columns(3)
 
-    # STABLECOIN SUPPLY BY ASSET
+    # STABLECOIN SUPPLY BY NETWORK AND ASSET (side by side)
 
-    # Streamlit toggle to switch between displaying asset names or network
-    # display_option = st.radio("Display by:", ('Asset', 'Network'))
-
-    paragraph = f"""
-    As of today, the total stablecoin supply stands at **\{format_with_suffix(total_supply['total'].iloc[-1])}**.
-    Tether (USDT) remains a dominant player with a supply of **\{format_with_suffix(tether_supply['USDT'].iloc[-1])}**,
-    while Ethereum hosts a significant portion of the stablecoin market with a supply of **\{format_with_suffix(ethereum_supply['Ethereum'].iloc[-1])}**.
-    # """
-    # The asset with the greatest change in supply is {insights['greatest_change_asset'].upper() if isinstance(insights['greatest_change_asset'], str) else insights['greatest_change_asset']},
-    # which saw a change of {format_with_suffix(insights['greatest_change_value'])}.
-    # On the network side, {insights['greatest_change_network']} experienced the most significant change,
-    # with a supply change of {format_with_suffix(insights['greatest_change_network_value'])}.
-
-    # Display paragraph
-    # st.markdown("### Key Insights")
-    # st.write(paragraph)
-    # st.write("")
-    # display_option = st.toggle("Aggregate by asset:", value=False)
-    display_type = pills(
-            "",
-            ["Network", "Stablecoin"],
-            ["🌐", "💵", ]
+    # Prepare Network pivot data
+    pivot_df_network = (stablecoin_supply
+                    .rename(columns={'network': 'Network'})
+                    .pivot_table(index='time',
+                                 columns='Network',
+                                 values='SplyCur',
+                                 aggfunc='sum')
     )
-    display_option = True if display_type == 'Stablecoin' else False
+    pivot_df_network = pivot_df_network[sorted(pivot_df_network.columns, reverse=True)]
 
-    if display_option:
-        agg_title_string = "Asset"
-        pivot_df = calculate_top_stablecoins(stablecoin_supply)
-    else:
-        agg_title_string = "Network"
-        pivot_df = (stablecoin_supply
-                        .rename(columns={'network': 'Network'})
-                        .pivot_table(index='time',
-                                     columns='Network',
-                                     values='SplyCur',
-                                     aggfunc='sum')
-        )
-        pivot_df = pivot_df[sorted(pivot_df.columns, reverse=True)]
+    # Prepare Stablecoin pivot data
+    pivot_df_asset = calculate_top_stablecoins(stablecoin_supply)
 
     colors = px.colors.qualitative.Plotly
-    fig = go.Figure()
 
-    # dataframe_table = stablecoin_supply.sort_values("SplyCur").pivot_table(index='asset', values='SplyCur', aggfunc=list).bfill()
-    # dataframe_table['Last Supply'] = dataframe_table['SplyCur'].apply(lambda x: x[-1] if isinstance(x, list) else x)
-    # pivot_df = dataframe_table[['SplyCur', 'Last Supply']]
-    # st.data_editor(
-    #     dataframe_table,
-    #     column_config={
-    #         'Last Supply': st.column_config.NumberColumn("Last Supply", format="$ %.3fB", width="small"),
-    #         'SplyCur': st.column_config.AreaChartColumn("Supply Over Time", width="large"),
-    #     },
-    #     column_order=['Last Supply', "SplyCur"],
-    #     use_container_width=True,
-    #     num_rows="fixed",
-    #     disabled=True,
-    # )
-
-    for i, column in enumerate(pivot_df.columns):
-        fig.add_trace(go.Scatter(
-            x=pivot_df.index, y=pivot_df[column].div(1e9),
+    # Create Network chart
+    fig_network = go.Figure()
+    for i, column in enumerate(pivot_df_network.columns):
+        fig_network.add_trace(go.Scatter(
+            x=pivot_df_network.index, y=pivot_df_network[column].div(1e9),
             mode='lines', stackgroup='one',
             name=column, line=dict(width=0.5),
             fill='tonexty', line_color=colors[i % len(colors)],
-            hovertemplate = "$%{y:.1f}B",
-            # showlegend=False
+            hovertemplate="$%{y:.1f}B",
         ))
-
-    # Update layout to add titles and axis labels
-    fig.update_layout(
-        title=title_format(f"Stablecoin Supply by {agg_title_string}"),
+    fig_network.update_layout(
+        **DARK_LAYOUT,
+        title=title_format("Stablecoin Supply by Network"),
         xaxis_title="",
         yaxis_title="Supply (USD)",
-        legend_title=f"{agg_title_string}s",
-        xaxis=dict(type="date"),
-        yaxis={
-                "tickformat":"$,.3~g",
-                "ticks":"outside",
-                "ticksuffix":"B"
-        },
-        font=dict(family="Lato, sans-serif"),
+        legend_title="Networks",
+        xaxis=dict(type="date", gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT)),
+        yaxis=dict(
+            tickformat="$,.3~g",
+            ticks="outside",
+            ticksuffix="B",
+            gridcolor=COLOR_GRID,
+            linecolor=COLOR_AXIS,
+            tickcolor=COLOR_AXIS,
+            tickfont=dict(color=COLOR_AXIS_TEXT),
+            title_font=dict(color=COLOR_AXIS_TEXT)
+        ),
         hovermode="x unified",
         annotations=[
             dict(
-                x=-0.1,
-                y=-0.25,
+                x=0,
+                y=-0.2,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
-                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data and CM Labs. Top 10 based on last 90 d.</a>",
-                font=dict(size=14)
+                text=f"Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:{COLOR_TALOS};'>Coin Metrics Network Data</a>",
+                font=dict(size=14, color=COLOR_AXIS_TEXT)
             )
         ]
     )
+    add_images_to_figure(fig_network)
 
-    add_images_to_figure(fig)
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    st.markdown(f"#### Market Cap Trends by {agg_title_string}")
-
-    display_df = pd.concat(
-            [
-                pivot_df.iloc[-1].div(1e9).rename('Market Cap'),
-                pivot_df.diff().iloc[-1].div(1e6).rename('1D Change'),
-                (pivot_df
-                .reset_index()
-                .drop(columns="time")
-                .T
-                .apply(
-                    lambda x: x.tail(180).fillna(0).div(1e6).tolist(),
-                    axis=1
-                )
-                .rename("spark_line")),
-            ]
-        , axis=1).sort_values(by='Market Cap', ascending=False)
-
-    # Display the DataFrame with sparklines using method chaining
-    st.data_editor(
-        display_df,
-        use_container_width=True,
-        column_config={
-            "Market Cap": st.column_config.NumberColumn(
-                "Market Cap",
-                format="$ %.2f B",
-                help="Current market cap",
-            ),
-            "1D Change": st.column_config.NumberColumn(
-                "1D Change",
-                format="$ %.2f M",
-                help="1 day change in million",
-            ),
-            "spark_line": st.column_config.AreaChartColumn(
-                "Supply last 6 months",
-                width="medium",
-                help="Supply trend over the last 6 months",
+    # Create Stablecoin chart
+    fig_asset = go.Figure()
+    for i, column in enumerate(pivot_df_asset.columns):
+        fig_asset.add_trace(go.Scatter(
+            x=pivot_df_asset.index, y=pivot_df_asset[column].div(1e9),
+            mode='lines', stackgroup='one',
+            name=column, line=dict(width=0.5),
+            fill='tonexty', line_color=colors[i % len(colors)],
+            hovertemplate="$%{y:.1f}B",
+        ))
+    fig_asset.update_layout(
+        **DARK_LAYOUT,
+        title=title_format("Stablecoin Supply by Asset"),
+        xaxis_title="",
+        yaxis_title="Supply (USD)",
+        legend_title="Assets",
+        xaxis=dict(type="date", gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT)),
+        yaxis=dict(
+            tickformat="$,.3~g",
+            ticks="outside",
+            ticksuffix="B",
+            gridcolor=COLOR_GRID,
+            linecolor=COLOR_AXIS,
+            tickcolor=COLOR_AXIS,
+            tickfont=dict(color=COLOR_AXIS_TEXT),
+            title_font=dict(color=COLOR_AXIS_TEXT)
+        ),
+        hovermode="x unified",
+        annotations=[
+            dict(
+                x=0,
+                y=-0.2,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                text=f"Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:{COLOR_TALOS};'>Coin Metrics Network Data. Top 10 based on last 90 d.</a>",
+                font=dict(size=14, color=COLOR_AXIS_TEXT)
             )
-        },
-        disabled=True
+        ]
     )
+    add_images_to_figure(fig_asset)
+
+    # Display charts side by side
+    chart_col1, chart_col2 = st.columns(2, gap="large")
+    with chart_col1:
+        st.plotly_chart(fig_network, use_container_width=True)
+    with chart_col2:
+        st.plotly_chart(fig_asset, use_container_width=True)
+
+    # Market Cap Trends tables side by side
+    table_col1, table_col2 = st.columns(2, gap="large")
+
+    with table_col1:
+        st.markdown("#### Market Cap Trends by Network")
+        display_df_network = pd.concat(
+                [
+                    pivot_df_network.iloc[-1].div(1e9).rename('Market Cap'),
+                    pivot_df_network.diff().iloc[-1].div(1e6).rename('1D Change'),
+                    (pivot_df_network
+                    .reset_index()
+                    .drop(columns="time")
+                    .T
+                    .apply(
+                        lambda x: x.tail(180).fillna(0).div(1e6).tolist(),
+                        axis=1
+                    )
+                    .rename("spark_line")),
+                ]
+            , axis=1).sort_values(by='Market Cap', ascending=False)
+        st.data_editor(
+            display_df_network,
+            use_container_width=True,
+            column_config={
+                "Market Cap": st.column_config.NumberColumn(
+                    "Market Cap",
+                    format="$ %.2f B",
+                    help="Current market cap",
+                ),
+                "1D Change": st.column_config.NumberColumn(
+                    "1D Change",
+                    format="$ %.2f M",
+                    help="1 day change in million",
+                ),
+                "spark_line": st.column_config.AreaChartColumn(
+                    "Supply last 6 months",
+                    width="medium",
+                    help="Supply trend over the last 6 months",
+                )
+            },
+            disabled=True
+        )
+
+    with table_col2:
+        st.markdown("#### Market Cap Trends by Asset")
+        display_df_asset = pd.concat(
+                [
+                    pivot_df_asset.iloc[-1].div(1e9).rename('Market Cap'),
+                    pivot_df_asset.diff().iloc[-1].div(1e6).rename('1D Change'),
+                    (pivot_df_asset
+                    .reset_index()
+                    .drop(columns="time")
+                    .T
+                    .apply(
+                        lambda x: x.tail(180).fillna(0).div(1e6).tolist(),
+                        axis=1
+                    )
+                    .rename("spark_line")),
+                ]
+            , axis=1).sort_values(by='Market Cap', ascending=False)
+        st.data_editor(
+            display_df_asset,
+            use_container_width=True,
+            column_config={
+                "Market Cap": st.column_config.NumberColumn(
+                    "Market Cap",
+                    format="$ %.2f B",
+                    help="Current market cap",
+                ),
+                "1D Change": st.column_config.NumberColumn(
+                    "1D Change",
+                    format="$ %.2f M",
+                    help="1 day change in million",
+                ),
+                "spark_line": st.column_config.AreaChartColumn(
+                    "Supply last 6 months",
+                    width="medium",
+                    help="Supply trend over the last 6 months",
+                )
+            },
+            disabled=True
+        )
 
     # remove download button from dataframe
     st.markdown(
@@ -779,27 +828,32 @@ with all_tab:
 
     # Update layout
     fig.update_layout(
+        **DARK_LAYOUT,
         title=title_format("Adjusted Transfer Value by Stablecoin"),
         xaxis_title='Month',
         yaxis_title='Transfer Value (USD)',
         legend_title="Stablecoin",
-        xaxis=dict(type='date'),
+        xaxis=dict(type='date', gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT), title_font=dict(color=COLOR_AXIS_TEXT)),
         yaxis=dict(
             tickformat="$,.0f",
             ticks="outside",
             ticksuffix="B",
+            gridcolor=COLOR_GRID,
+            linecolor=COLOR_AXIS,
+            tickcolor=COLOR_AXIS,
+            tickfont=dict(color=COLOR_AXIS_TEXT),
+            title_font=dict(color=COLOR_AXIS_TEXT)
         ),
         bargap=0.08,
-        font=dict(family="Lato, sans-serif"),
         annotations=[
             dict(
-                x=-0.1,
-                y=-0.25,
+                x=0,
+                y=-0.2,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
-                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data</a>",
-                font=dict(size=14)
+                text=f"Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:{COLOR_TALOS};'>Coin Metrics Network Data</a>",
+                font=dict(size=14, color=COLOR_AXIS_TEXT)
             )
         ]
     )
@@ -816,22 +870,33 @@ with bal_tab:
     # Convert 'time' to datetime and set as index
     active_balances_df.set_index('time', inplace=True)
 
-    # Streamlit widget for asset selection
-    selected_asset_bal = st.selectbox(
-        "Select an asset:",
-        active_balances_df["asset"].unique(),
-        index=0,
-        format_func=str.upper,
-    )
+    # Convert 'time' to datetime and set as index for transfer_ab_df
+    transfer_ab_df['time'] = pd.to_datetime(transfer_ab_df['time'])
+    transfer_ab_df.set_index('time', inplace=True)
 
-    # Filter the DataFrame based on the selected asset
-    filtered_data = active_balances_df[active_balances_df['asset'] == selected_asset_bal]
+    # Get assets available in both dataframes
+    common_assets = sorted(set(active_balances_df["asset"].unique()) & set(transfer_ab_df["asset"].unique()))
 
-    # Plotting the first plot
+    # Default to usdc_eth if available
+    default_index = common_assets.index("usdc_eth") if "usdc_eth" in common_assets else 0
+
+    # Single asset selector in left column width
+    selector_col, _ = st.columns(2, gap="large")
+    with selector_col:
+        selected_asset = st.selectbox(
+            "Select an asset:",
+            common_assets,
+            index=default_index,
+            format_func=str.upper,
+            key="bal_asset_select"
+        )
+
+    # Build both figures before displaying (ensures proper alignment)
+    # Figure 1: Balance Distribution
+    filtered_data = active_balances_df[active_balances_df['asset'] == selected_asset]
     fig1 = go.Figure()
 
-    # Define a mapping for the metric names to more readable labels
-    metric_labels = {
+    balance_metric_labels = {
         "AdrBalNtv0.1Cnt": "<$0.1",
         "AdrBalNtv1Cnt": "<$1",
         "AdrBalNtv100Cnt": "<$100",
@@ -841,113 +906,84 @@ with bal_tab:
         "AdrBalNtv1MCnt": "<$1M"
     }
 
-    # Prepare data for stacked area plot
-    for metric, label in metric_labels.items():
+    for metric, label in balance_metric_labels.items():
         fig1.add_trace(go.Scatter(x=filtered_data.index, y=filtered_data[metric], mode='lines', name=label, stackgroup='one'))
 
-    # Update layout for stacked area plot
     fig1.update_layout(
-        title=title_format(
-            f"Balance Distribution Over Time for ${selected_asset_bal.upper()}" # type: ignore
-        ),
+        **DARK_LAYOUT,
+        title=title_format(f"Balance Distribution for ${selected_asset.upper()}"),
         xaxis_title="",
         yaxis_title="Address Count Under USD Value",
         legend_title="",
-        font=dict(family="Lato, sans-serif"),
-        # labels={'TxTfrValAdjUSD': 'Transfer Value (USD)', 'time': 'Month'},
+        xaxis=dict(gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT)),
+        yaxis=dict(gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT), title_font=dict(color=COLOR_AXIS_TEXT)),
         annotations=[
             dict(
-                x=-0.1,
-                y=-0.25,
+                x=0,
+                y=-0.2,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
-                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data</a>",
-                font=dict(size=14)
+                text=f"Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:{COLOR_TALOS};'>Coin Metrics Network Data</a>",
+                font=dict(size=14, color=COLOR_AXIS_TEXT)
             )
         ]
     )
-
     add_images_to_figure(fig1)
 
-    # Display the first plot in Streamlit
-    st.plotly_chart(fig1, use_container_width=True)
-
-    # Streamlit widget for asset selection
-    selected_asset_tfrs = st.selectbox(
-        "Select an asset:",
-        transfer_ab_df["asset"].unique(),
-        index=0,
-        format_func=str.upper,
-    )
-
-    # Plotting the second plot using transfer_ab_df
-    fig2 = go.Figure()
-
-    # Convert 'time' to datetime and set as index for transfer_ab_df
-    transfer_ab_df['time'] = pd.to_datetime(transfer_ab_df['time'])
-    transfer_ab_df.set_index('time', inplace=True)
-
-    # Filter the DataFrame based on the selected asset
-    filtered_transfer_data = transfer_ab_df[transfer_ab_df['asset'] == selected_asset_tfrs]
-
-    # Calculate the total transfer value for each time point using .loc
+    # Figure 2: Transfer Values
+    filtered_transfer_data = transfer_ab_df[transfer_ab_df['asset'] == selected_asset]
     filtered_transfer_data = filtered_transfer_data.assign(
         TotalTransferValue=lambda df: df[
-            [
-                "TxTfrValBelUSD10kNtv",
-                "TxTfrValBelUSD1kNtv",
-                "TxTfrValBelUSD500Ntv",
-                "TxTfrValBelUSD100Ntv",
-            ]
+            ["TxTfrValBelUSD10kNtv", "TxTfrValBelUSD1kNtv", "TxTfrValBelUSD500Ntv", "TxTfrValBelUSD100Ntv"]
         ].sum(axis=1)
     )
 
-    # Define a mapping for the metric names to more readable labels
-    metric_labels = {
+    fig2 = go.Figure()
+
+    transfer_metric_labels = {
         "TxTfrValBelUSD10kNtv": "Tx < $10K",
         "TxTfrValBelUSD1kNtv": "Tx < $1K",
         "TxTfrValBelUSD500Ntv": "Tx < $500",
         "TxTfrValBelUSD100Ntv": "Tx < $100"
     }
 
-    # Prepare data for a 100% stacked area plot
-    for metric, label in metric_labels.items():
+    for metric, label in transfer_metric_labels.items():
         fig2.add_trace(go.Scattergl(
             x=filtered_transfer_data.index,
             y=(filtered_transfer_data[metric] / filtered_transfer_data['TotalTransferValue']),
             mode='lines',
             name=label,
-            # stackgroup='one'
         ))
 
-    # Update layout for the 100% stacked area plot
     fig2.update_layout(
-        title=title_format(
-            f"Time Series of Transfer Values for ${selected_asset_tfrs.upper()} (100% Stacked)" # type: ignore
-        ),
+        **DARK_LAYOUT,
+        title=title_format(f"Transfer Values for ${selected_asset.upper()}"),
         xaxis_title="",
         yaxis_title="Percentage of Total Transfer Value",
-        yaxis=dict(tickformat=".0%", ticks="outside", exponentformat="e"),
+        xaxis=dict(gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT)),
+        yaxis=dict(tickformat=".0%", ticks="outside", exponentformat="e", gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT), title_font=dict(color=COLOR_AXIS_TEXT)),
         legend_title="",
-        font=dict(family="Lato, sans-serif"),
         annotations=[
             dict(
-                x=-0.1,
-                y=-0.25,
+                x=0,
+                y=-0.2,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
-                text="Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:#1f77b4;'>Coin Metrics Network Data</a>",
-                font=dict(size=14)
+                text=f"Source: <a href='https://coinmetrics.io/network-data-pro/' style='color:{COLOR_TALOS};'>Coin Metrics Network Data</a>",
+                font=dict(size=14, color=COLOR_AXIS_TEXT)
             )
         ]
     )
-
     add_images_to_figure(fig2)
 
-    # Display the second plot in Streamlit
-    st.plotly_chart(fig2, use_container_width=True)
+    # Display charts side by side in their own row
+    bal_col1, bal_col2 = st.columns(2, gap="large")
+    with bal_col1:
+        st.plotly_chart(fig1, use_container_width=True)
+    with bal_col2:
+        st.plotly_chart(fig2, use_container_width=True)
 
 
 with heat_tab:
@@ -961,7 +997,8 @@ with heat_tab:
         """
         return pd.read_sql(query, engine)
 
-    def plot_heatmaps(dfs, data_type="tx_count"):
+    def create_heatmap_figures(dfs, data_type="tx_count"):
+        """Create heatmap figures and return them as a list."""
         # Define trading hours for NYSE, HKSE, and LSE in UTC (24-hour format)
         trading_hours = {
             'NYSE': {'start': 14, 'end': 21},  # New York Stock Exchange: 9:00-16:00 EST, converted to UTC
@@ -969,6 +1006,7 @@ with heat_tab:
             'LSE': {'start': 8, 'end': 16},    # London Stock Exchange: 8:00-16:00 GMT, no conversion needed
         }
 
+        figures = []
         for df in dfs:
             try:
                 # Ensure the dataframe is filled with 0 for missing day/hour combinations
@@ -986,55 +1024,58 @@ with heat_tab:
                 ))
 
                 fig.update_layout(
+                    **DARK_LAYOUT,
                     title=title_format(f"${df.iloc[1].asset_name.upper()} Tx. Count Activity"),
                     xaxis_title='',
                     yaxis_title='Hour of Day (UTC)',
-                    yaxis=dict(tickmode='array', tickvals=list(range(24)), ticktext=[f"{hour:02d}:00" for hour in range(24)], autorange="reversed"),
-                    font=dict(family="Lato, sans-serif"),
+                    xaxis=dict(gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT)),
+                    yaxis=dict(tickmode='array', tickvals=list(range(24)), ticktext=[f"{hour:02d}:00" for hour in range(24)], autorange="reversed", gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT), title_font=dict(color=COLOR_AXIS_TEXT)),
                     annotations=[
                         dict(
-                            x=-0.14,
-                            y=-0.29,
+                            x=0,
+                            y=-0.27,
                             xref="paper",
                             yref="paper",
                             showarrow=False,
-                            text="Source: <a href='https://coinmetrics.io/atlas/' style='color:#1f77b4;'>Coin Metrics ATLAS</a>",
-                            font=dict(size=14)
+                            text=f"Source: <a href='https://coinmetrics.io/atlas/' style='color:{COLOR_TALOS};'>Coin Metrics ATLAS</a>",
+                            font=dict(size=14, color=COLOR_AXIS_TEXT)
                         )
                     ]
                 )
+
+                # Add horizontal lines for trading hours
+                for market, hours in trading_hours.items():
+                    fig.add_shape(
+                        type="line",
+                        x0=0, x1=1, y0=hours['start'], y1=hours['start'],
+                        line=dict(color="white", width=1, dash="dash"),
+                        xref='paper', yref='y'
+                    )
+                    fig.add_shape(
+                        type="line",
+                        x0=0, x1=1, y0=hours['end'], y1=hours['end'],
+                        line=dict(color="white", width=1, dash="dash"),
+                        xref='paper', yref='y'
+                    )
+                    fig.add_annotation(
+                        x=0.01, y=hours['start'], text=f"{market} open", showarrow=False,
+                        xref='paper', yref='y', xanchor='left', yanchor='bottom', font=dict(size=8, color='white')
+                    )
+                    fig.add_annotation(
+                        x=0.01, y=hours['end'], text=f"{market} close", showarrow=False,
+                        xref='paper', yref='y', xanchor='left', yanchor='top', font=dict(size=8, color='white')
+                    )
+                add_images_to_figure(fig, light=True)
+                figures.append(fig)
             except IndexError:
-                # st.dataframe(df)
                 st.error(f"{df.iloc[1].asset_name.upper()} not defined before {df['day']}")
 
-            # Add horizontal lines for trading hours and label them on the right hand side of the chart
-            for market, hours in trading_hours.items():
-                fig.add_shape(
-                    type="line",
-                    x0=0, x1=1, y0=hours['start'], y1=hours['start'],
-                    line=dict(color="white", width=1, dash="dash"),
-                    xref='paper', yref='y'
-                )
-                fig.add_shape(
-                    type="line",
-                    x0=0, x1=1, y0=hours['end'], y1=hours['end'],
-                    line=dict(color="white", width=1, dash="dash"),
-                    xref='paper', yref='y'
-                )
-                fig.add_annotation(
-                    x=0.01, y=hours['start'], text=f"{market} open", showarrow=False,
-                    xref='paper', yref='y', xanchor='left', yanchor='bottom', font=dict(size=8, color='white')
-                )
-                fig.add_annotation(
-                    x=0.01, y=hours['end'], text=f"{market} close", showarrow=False,
-                    xref='paper', yref='y', xanchor='left', yanchor='top', font=dict(size=8, color='white')
-                )
-            add_images_to_figure(fig, light=True)
-            st.plotly_chart(fig, use_container_width=True)
+        return figures
 
-    col1, col2 = st.columns(2)
+    # All selectors in the left column
+    selector_col_1, selector_col_2, selector_col_3, selector_col_4 = st.columns(4, gap="large")
 
-    with col1:
+    with selector_col_1:
         selected_heat_stables = st.multiselect(
             label="Select stablecoins:",
             options=[
@@ -1052,15 +1093,8 @@ with heat_tab:
             ],
             default=["usdc_eth", "usdt_eth", "usdt_trx"],
         )
-
-    with col2:
-        selected_heat_data_type = st.selectbox(
-            label="Select data type:",
-            options=['Transaction Count', 'Cumulative Change'],
-            index=0,
-            key='selected_heat_data_type'
-        )
-    date_selection = st.date_input(
+    with selector_col_2:
+        date_selection = st.date_input(
         "Select date range",
         value=(
             pd.to_datetime(TODAY, utc=True)-pd.Timedelta(weeks=8),
@@ -1070,6 +1104,15 @@ with heat_tab:
         max_value=pd.to_datetime(TODAY, utc=True),
         format="YYYY/MM/DD"
     )
+    with selector_col_3:
+        selected_heat_data_type = st.selectbox(
+            label="Select data type:",
+            options=['Transaction Count', 'Cumulative Change'],
+            index=0,
+            key='selected_heat_data_type'
+        )
+
+        
 
     if len(date_selection) != 2: # pyright: ignore
         st.error("Please select both start and end dates.")
@@ -1083,10 +1126,20 @@ with heat_tab:
             # Update charts if conditions are met
             selected_heat_data_type = st.session_state.get('selected_heat_data_type', 'Transaction Count')
             heatmap_data = [fetch_heatmap_data(asset_name=asset, start_date=select_start_date, end_date=select_end_date, db_url=DB_URL) for asset in selected_heat_stables]
+            
             if selected_heat_data_type == 'Transaction Count':
-                plot_heatmaps(heatmap_data, data_type='tx_count')
-            elif selected_heat_data_type == 'Cumulative Change':
-                plot_heatmaps(heatmap_data, data_type='absolute_cumulative_change')
+                heatmap_figures = create_heatmap_figures(heatmap_data, data_type='tx_count')
+            else:  # Cumulative Change
+                heatmap_figures = create_heatmap_figures(heatmap_data, data_type='absolute_cumulative_change')
+            
+            # Display heatmaps in a 2-column grid
+            for i in range(0, len(heatmap_figures), 2):
+                heat_cols = st.columns(2, gap="large")
+                with heat_cols[0]:
+                    st.plotly_chart(heatmap_figures[i], use_container_width=True)
+                if i + 1 < len(heatmap_figures):
+                    with heat_cols[1]:
+                        st.plotly_chart(heatmap_figures[i + 1], use_container_width=True)
 
 
 with md_tab:
@@ -1095,6 +1148,7 @@ with md_tab:
     # Fetch market data
     market_data = st.session_state['data']['md']
 
+    # Create all three charts
     # Volatility Realized USD Rolling 7D
     volatility_data = market_data.pivot(index='time', columns='asset', values='volatility_realized_usd_rolling_7d').fillna(0)
     fig_volatility = go.Figure()
@@ -1104,26 +1158,26 @@ with md_tab:
             mode='lines', name=asset, opacity=1
         ))
     fig_volatility.update_layout(
+        **DARK_LAYOUT,
         title=title_format("Volatility Realized USD Rolling 7D"),
         xaxis_title="",
         yaxis_title="Volatility",
         legend_title="Asset",
-        yaxis=dict(ticksuffix="%"),
-        font=dict(family="Lato, sans-serif"),
+        xaxis=dict(gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT)),
+        yaxis=dict(ticksuffix="%", gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT), title_font=dict(color=COLOR_AXIS_TEXT)),
         annotations=[
             dict(
-                x=-0.1,
-                y=-0.25,
+                x=0,
+                y=-0.2,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
-                text="Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:#1f77b4;'>Coin Metrics Market Data Feed</a>",
-                font=dict(size=14)
+                text=f"Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:{COLOR_TALOS};'>Coin Metrics Market Data Feed</a>",
+                font=dict(size=14, color=COLOR_AXIS_TEXT)
             )
         ]
     )
     add_images_to_figure(fig_volatility)
-    st.plotly_chart(fig_volatility, use_container_width=True)
 
     # Volume Trusted Spot USD 1D
     volume_spot_data = market_data.pivot(index='time', columns='asset', values='volume_trusted_spot_usd_1d').fillna(0)
@@ -1134,26 +1188,26 @@ with md_tab:
             mode='lines', name=asset, opacity=1
         ))
     fig_volume_spot.update_layout(
+        **DARK_LAYOUT,
         title=title_format("Volume Trusted Spot"),
         xaxis_title="",
         yaxis_title="Volume USD",
         legend_title="Asset",
-        yaxis=dict(tickprefix="$"),
-        font=dict(family="Lato, sans-serif"),
+        xaxis=dict(gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT)),
+        yaxis=dict(tickprefix="$", gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT), title_font=dict(color=COLOR_AXIS_TEXT)),
         annotations=[
             dict(
-                x=-0.1,
-                y=-0.25,
+                x=0,
+                y=-0.2,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
-                text="Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:#1f77b4;'>Coin Metrics Market Data Feed</a>",
-                font=dict(size=14)
+                text=f"Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:{COLOR_TALOS};'>Coin Metrics Market Data Feed</a>",
+                font=dict(size=14, color=COLOR_AXIS_TEXT)
             )
         ]
     )
     add_images_to_figure(fig_volume_spot)
-    st.plotly_chart(fig_volume_spot, use_container_width=True)
 
     # Volume Reported Future USD 1D
     volume_future_data = market_data.pivot(index='time', columns='asset', values='volume_reported_future_usd_1d').fillna(0)
@@ -1164,26 +1218,35 @@ with md_tab:
             mode='lines', name=asset, opacity=1
         ))
     fig_volume_future.update_layout(
+        **DARK_LAYOUT,
         title=title_format("Volume Reported Future"),
         xaxis_title="",
         yaxis_title="Volume USD",
         legend_title="Asset",
-        yaxis=dict(tickprefix="$"),
-        font=dict(family="Lato, sans-serif"),
+        xaxis=dict(gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT)),
+        yaxis=dict(tickprefix="$", gridcolor=COLOR_GRID, linecolor=COLOR_AXIS, tickcolor=COLOR_AXIS, tickfont=dict(color=COLOR_AXIS_TEXT), title_font=dict(color=COLOR_AXIS_TEXT)),
         annotations=[
             dict(
-                x=-0.1,
-                y=-0.25,
+                x=0,
+                y=-0.2,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
-                text="Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:#1f77b4;'>Coin Metrics Market Data Feed</a>",
-                font=dict(size=14)
+                text=f"Source: <a href='https://coinmetrics.io/market-data-feed/' style='color:{COLOR_TALOS};'>Coin Metrics Market Data Feed</a>",
+                font=dict(size=14, color=COLOR_AXIS_TEXT)
             )
         ]
     )
     add_images_to_figure(fig_volume_future)
-    st.plotly_chart(fig_volume_future, use_container_width=True)
+
+    # Display all three charts in three columns
+    md_col1, md_col2, md_col3 = st.columns(3, gap="large")
+    with md_col1:
+        st.plotly_chart(fig_volatility, use_container_width=True)
+    with md_col2:
+        st.plotly_chart(fig_volume_spot, use_container_width=True)
+    with md_col3:
+        st.plotly_chart(fig_volume_future, use_container_width=True)
 
 
 # with adopt_tab:
