@@ -1,1 +1,1 @@
-web: sh setup.sh && streamlit run stablecoin_db.py
+web: sh setup.sh && streamlit run --client.showErrorDetails=none --client.toolbarMode=minimal --theme.primaryColor=#1E2130 --theme.backgroundColor=#ffffff --theme.secondaryBackgroundColor=#ECEEF6 --theme.textColor=#1E2130 --theme.font="sans serif" stablecoin_db.py
