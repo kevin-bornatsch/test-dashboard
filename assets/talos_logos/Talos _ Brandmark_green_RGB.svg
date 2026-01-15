@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #22caad;
+        stroke-width: 0px;
+      }
+    </style>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <g>
+      <rect class="cls-1" x="0" y="461.19" width="178.81" height="178.81" transform="translate(-461.19 640) rotate(-90)"/>
+      <rect class="cls-1" x="230.6" y="461.19" width="178.81" height="178.81" transform="translate(-230.6 870.6) rotate(-90)"/>
+      <rect class="cls-1" x="0" y="230.6" width="178.81" height="178.81" transform="translate(-230.6 409.4) rotate(-90)"/>
+      <rect class="cls-1" x="461.19" y="0" width="178.81" height="178.81" transform="translate(640 -461.19) rotate(90)"/>
+      <rect class="cls-1" x="230.6" y="0" width="178.81" height="178.81" transform="translate(409.4 -230.6) rotate(90)"/>
+      <rect class="cls-1" x="461.19" y="230.6" width="178.81" height="178.81" transform="translate(870.6 -230.6) rotate(90)"/>
+    </g>
+  </g>
+</svg>

@@ -74,9 +74,14 @@ with col2:
 # usdc_avax, usdt_avax, tusd_avax, pyusd_eth, eurcv_eth, eurc_eth, usdc_trx
 
 # Preload brandmark image for chart watermarks
-with open("assets/talos_logos/Talos _ Brandmark_white_mono_RGB.png", "rb") as image_file:
+with open("assets/talos_logos/Talos _ Brandmark_green_RGB.svg", "rb") as image_file:
     encoded_image = base64.b64encode(image_file.read()).decode()
-brandmark_image = f"data:image/png;base64,{encoded_image}"
+brandmark_image = f"data:image/svg+xml;base64,{encoded_image}"
+
+# Preload primary logo image for Time Zone Activity charts (top-right logo)
+with open("assets/talos_logos/Talos _ Primary_white_green_RGB.png", "rb") as image_file:
+    encoded_primary_image = base64.b64encode(image_file.read()).decode()
+primary_logo_image = f"data:image/png;base64,{encoded_primary_image}"
 
 def calculate_top_stablecoins(stablecoin_supply, last_n_days=90):
     """
@@ -185,7 +190,7 @@ def add_images_to_figure(fig, light=False):
             x=0.5, y=0.5,
             sizex=0.3, sizey=0.3,
             xanchor="center", yanchor="middle",
-            opacity=0.5,
+            opacity=0.15,
             sizing='contain'
         )
     )
@@ -1065,7 +1070,19 @@ with heat_tab:
                         x=0.01, y=hours['end'], text=f"{market} close", showarrow=False,
                         xref='paper', yref='y', xanchor='left', yanchor='top', font=dict(size=8, color='white')
                     )
-                add_images_to_figure(fig, light=True)
+
+                # Add primary Talos logo to top-right for Time Zone Activity charts (no opacity, above plot area)
+                fig.add_layout_image(
+                    dict(
+                        source=primary_logo_image,
+                        xref="paper", yref="paper",
+                        x=1.0, y=1.25,
+                        sizex=0.18, sizey=0.18,
+                        xanchor="right", yanchor="top",
+                        sizing="contain"
+                    )
+                )
+
                 figures.append(fig)
             except IndexError:
                 st.error(f"{df.iloc[1].asset_name.upper()} not defined before {df['day']}")
