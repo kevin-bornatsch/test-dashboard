@@ -5,20 +5,16 @@ import streamlit as st
 import psycopg2
 from datetime import datetime, timedelta, timezone
 import datetime as dt
-from settings import DB_PW, API_KEY
+from settings import DB_PW, API_KEY, DB_USER, DB_NAME, DB_HOST
 import pandas as pd
 from settings import ttl
 import logging
 import time
 
-
-# Set up logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 client = CoinMetricsClient(API_KEY)
-
-# ttl = 60*5
 
 @st.cache_data(ttl=ttl)
 def get_latest_rr(asset:str, frequency:str):
@@ -32,29 +28,22 @@ def get_latest_rr(asset:str, frequency:str):
 
     return data[0]['ReferenceRateUSD']
 
-@st.cache_data(ttl=ttl, show_spinner="Querying Data...")
+@st.cache_data(ttl=ttl, show_spinner="Fetching Data...")
 def fetch_data_from_db():
     """
     Fetch prediction data from database with caching for the last 24h.
-
-    Then process the data and return the required dataframes and metrics for display on the streamlit app.
-
-    This approach optimizes memory usage by not storing the same dataframe multiple times.
-    
-    Returns:
-    pl.DataFrame: The query results as a DataFrame
     """
-
     print('Querying DB for data')
     min_time = (datetime.now(dt.UTC)-timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+    conn = None
     try:
         print("Fetching fresh data from database")
         start_time = time.time()
 
         conn = psycopg2.connect(
-            host='c38vi3s2tbags3.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com',
-            database='d2ef7fj4pat9n7',
-            user='u12s7t29669au5',
+            host=DB_HOST,
+            database=DB_NAME,
+            user=DB_USER,
             password=DB_PW
         )
         cur = conn.cursor()
@@ -113,7 +102,6 @@ def fetch_data_from_db():
         print(df_results)
     except Exception as e:
         print(f"Database query failed: {str(e)}")
-        # Re-raise as a more specific exception
         raise RuntimeError(f"Failed to fetch data: {str(e)}") from e
     finally:
         if conn is not None:
@@ -170,7 +158,6 @@ def fetch_data_from_db():
         'miner_uid':'Miner UID'
     })
 
-    # df = df.with_row_count(name='Rank', offset=1)
     df = df.select(['Rank', 'Miner Hotkey', 'Prediction Time', 'Evaluation Time', 'Interval Lower Bound', "Interval Upper Bound", "Point Forecast", "CM Reference Rate at Eval Time", "Avg Reward", "Miner UID"])
     df = df.cast({'Prediction Time':pl.Datetime(time_zone='UTC'), 'Evaluation Time':pl.Datetime(time_zone='UTC')})
     print(df)
@@ -178,33 +165,27 @@ def fetch_data_from_db():
 
     return df, top20_interval_lower, top20_interval_upper, top20_point_prediction, top_miner, top_interval_lower, top_interval_upper, top_point_prediction
 
-@st.cache_data(ttl=ttl)
+@st.cache_data(ttl=ttl, show_spinner="Fetching Data...")
 def query_next_eval():
     print('Querying DB for next eval time')
-    # Establish a connection to the database
     connection = psycopg2.connect(
-        host='c38vi3s2tbags3.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com',
-        database='d2ef7fj4pat9n7',
-        user='u12s7t29669au5',
+        host=DB_HOST,
+        database=DB_NAME,
+        user=DB_USER,
         password=DB_PW
     )
     cursor = connection.cursor()
 
     try:
-        # Define the SQL query to fetch the latest prediction
         sql_query = """
         select DISTINCT(evaluation_time) as Next_Evaluation
         from public.predictions p
         where evaluation_time > (select Max(prediction_time) from public.predictions p)
         """
-        # Execute the SQL query
         cursor.execute(sql_query)
-
-        # Fetch the result
         latest_prediction = cursor.fetchall()
 
     finally:
-        # Close the cursor and connection
         cursor.close()
         connection.close()
     

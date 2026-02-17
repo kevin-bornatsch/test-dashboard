@@ -66,7 +66,9 @@ graph_style = go.Layout(
             'tickprefix': '$',
             'tickformat': ',.0f',
             'separatethousands': True
-        }
+        },
+        paper_bgcolor='white',
+        plot_bgcolor='white'
     )
 
 green_red_style = go.Layout(

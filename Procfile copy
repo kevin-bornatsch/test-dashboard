@@ -1,1 +1,0 @@
-web: sh setup.sh && streamlit run --server.headless=true --server.port=$PORT --client.showErrorDetails=none --client.toolbarMode=minimal --theme.primaryColor=#1E2130 --theme.backgroundColor=#ffffff --theme.secondaryBackgroundColor=#ECEEF6 --theme.textColor=#1E2130 --theme.font="sans serif" app.py
