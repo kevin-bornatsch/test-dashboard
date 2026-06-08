@@ -16,7 +16,7 @@ from views import (
 
 def run():
     st.set_page_config(
-        page_title="Hyperliquid Pre-IPO: Digital Asset Lens",
+        page_title="Pre-IPO Perps Market Data Dashboard",
         page_icon="⬡",
         layout="wide",
         initial_sidebar_state="collapsed",
@@ -37,7 +37,7 @@ def run():
                         letter-spacing:0.2em; text-transform:uppercase; color:#22CAAD;
                         margin-bottom:0.4rem;">Talos Research · Hyperliquid</div>
             <h1 style="font-size:28px; font-weight:700; margin:0; color:#FFFFFF;
-                       letter-spacing:-0.02em;">Hyperliquid Pre-IPO: Digital Assets Lens</h1>
+                       letter-spacing:-0.02em;">Pre-IPO Perps Market Data Dashboard</h1>
         </div>
         <div style="text-align:right;">
             <div style="font-family:'Urbanist',sans-serif; font-size:10px; color:#22CAAD;">
