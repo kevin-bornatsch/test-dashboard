@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -e
+
+echo "-----> Installing uv"
+curl -LsSf https://astral.sh/uv/install.sh | env INSTALLER_NO_MODIFY_PATH=1 UV_INSTALL_DIR="/app/.local/bin" sh
+echo "-----> uv installed to /app/.local/bin"
