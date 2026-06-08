@@ -1,0 +1,7 @@
+streamlit>=1.38
+pandas
+numpy
+plotly
+coinmetrics-api-client
+streamlit-autorefresh
+yfinance

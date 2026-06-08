@@ -1,0 +1,14 @@
+[project]
+name = "hyperliquid-dashboard"
+version = "0.1.0"
+description = "Hyperliquid Pre-IPO Dashboard"
+requires-python = ">=3.11"
+dependencies = [
+    "streamlit>=1.38",
+    "pandas",
+    "numpy",
+    "plotly",
+    "coinmetrics-api-client",
+    "streamlit-autorefresh",
+    "yfinance",
+]
