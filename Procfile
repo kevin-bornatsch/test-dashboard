@@ -1,1 +1,1 @@
-web: /app/.local/bin/uv run streamlit run hyperliquid_dashboard.py --server.port=$PORT --server.address=0.0.0.0
+web: .venv/bin/streamlit run hyperliquid_dashboard.py --server.port=$PORT --server.address=0.0.0.0
