@@ -340,6 +340,19 @@ def render_tab_preipo(ctx: DashboardContext):
 
     market_detail_panel(ctx)
 
+    st.markdown("""
+    <div style="font-family:'Urbanist',sans-serif; font-size:11px; color:#666;
+                line-height:1.7; padding:0.75rem 1rem; margin-top:0.5rem;
+                background:#0F111A; border-left:2px solid #1E2130;
+                border-radius:0 6px 6px 0;">
+        <span style="color:#999;">Disclaimer &nbsp;·&nbsp;</span>
+        Talos Global, Inc. and its affiliates ("Talos") is not an investment advisor or broker/dealer. This information does not constitute an offer to buy or sell, or a promotion or recommendation of, any digital asset, security, derivative, commodity, financial instrument or product or trading strategy. This information is not intended to constitute investment advice or a recommendation to make (or refrain from making) any kind of investment decision and may not be relied on as such.<br><br>
+        This information is subject to change without notice. It is provided only for general informational, illustrative, and/or marketing purposes and is not intended for retail clients. The information provided was obtained from sources believed to be reliable at the time of preparation, however Talos makes no representation as to its accuracy, suitability, non-infringement of third-party rights, or otherwise. Talos disclaims all liability, expenses, or costs arising from or connected with the information provided.<br><br>
+        Any prices, quotes, rates, valuations, or other financial figures referenced or displayed in this material do not represent the prices of equity securities of the issuer company. Rather, the instruments described herein represent synthetic instruments designed to provide economic exposure to the performance of an underlying equity security or other asset without owning the asset itself. All content is provided for informational and illustrative purposes only. It does not represent firm offers, executable prices, or commitments of any kind, and should not be relied upon as indicative of current or future market prices or the terms on which any transaction may be executed.
+        </span>
+    </div>
+    """, unsafe_allow_html=True)
+
 
 def render_tab_overview(ctx: DashboardContext):
     st.markdown('<div class="section-hdr">Latest Day Snapshot</div>', unsafe_allow_html=True)
@@ -393,6 +406,19 @@ def render_tab_overview(ctx: DashboardContext):
         st.markdown(leaderboard_table(display, CLASS_COLORS), unsafe_allow_html=True)
     else:
         st.info("Snapshot data unavailable.")
+    
+    st.markdown("""
+    <div style="font-family:'Urbanist',sans-serif; font-size:11px; color:#666;
+                line-height:1.7; padding:0.75rem 1rem; margin-top:0.5rem;
+                background:#0F111A; border-left:2px solid #1E2130;
+                border-radius:0 6px 6px 0;">
+        <span style="color:#999;">Disclaimer &nbsp;·&nbsp;</span>
+        Talos Global, Inc. and its affiliates ("Talos") is not an investment advisor or broker/dealer. This information does not constitute an offer to buy or sell, or a promotion or recommendation of, any digital asset, security, derivative, commodity, financial instrument or product or trading strategy. This information is not intended to constitute investment advice or a recommendation to make (or refrain from making) any kind of investment decision and may not be relied on as such.<br><br>
+        This information is subject to change without notice. It is provided only for general informational, illustrative, and/or marketing purposes and is not intended for retail clients. The information provided was obtained from sources believed to be reliable at the time of preparation, however Talos makes no representation as to its accuracy, suitability, non-infringement of third-party rights, or otherwise. Talos disclaims all liability, expenses, or costs arising from or connected with the information provided.<br><br>
+        Any prices, quotes, rates, valuations, or other financial figures referenced or displayed in this material do not represent the prices of equity securities of the issuer company. Rather, the instruments described herein represent synthetic instruments designed to provide economic exposure to the performance of an underlying equity security or other asset without owning the asset itself. All content is provided for informational and illustrative purposes only. It does not represent firm offers, executable prices, or commitments of any kind, and should not be relied upon as indicative of current or future market prices or the terms on which any transaction may be executed.
+        </span>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 def render_tab_execution(ctx: DashboardContext):
@@ -582,5 +608,18 @@ def render_tab_execution(ctx: DashboardContext):
         <div style="font-family:'Urbanist',sans-serif; font-size:10px; color:#444;
                     margin-top:1rem; padding-top:0.75rem; border-top:1px solid #1A1D28;">
             Market impact model · Talos Research ;·&nbsp;
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.markdown("""
+        <div style="font-family:'Urbanist',sans-serif; font-size:11px; color:#666;
+                    line-height:1.7; padding:0.75rem 1rem; margin-top:0.5rem;
+                    background:#0F111A; border-left:2px solid #1E2130;
+                    border-radius:0 6px 6px 0;">
+            <span style="color:#999;">Disclaimer &nbsp;·&nbsp;</span>
+            Talos Global, Inc. and its affiliates ("Talos") is not an investment advisor or broker/dealer. This information does not constitute an offer to buy or sell, or a promotion or recommendation of, any digital asset, security, derivative, commodity, financial instrument or product or trading strategy. This information is not intended to constitute investment advice or a recommendation to make (or refrain from making) any kind of investment decision and may not be relied on as such.<br><br>
+            This information is subject to change without notice. It is provided only for general informational, illustrative, and/or marketing purposes and is not intended for retail clients. The information provided was obtained from sources believed to be reliable at the time of preparation, however Talos makes no representation as to its accuracy, suitability, non-infringement of third-party rights, or otherwise. Talos disclaims all liability, expenses, or costs arising from or connected with the information provided.<br><br>
+            Any prices, quotes, rates, valuations, or other financial figures referenced or displayed in this material do not represent the prices of equity securities of the issuer company. Rather, the instruments described herein represent synthetic instruments designed to provide economic exposure to the performance of an underlying equity security or other asset without owning the asset itself. All content is provided for informational and illustrative purposes only. It does not represent firm offers, executable prices, or commitments of any kind, and should not be relied upon as indicative of current or future market prices or the terms on which any transaction may be executed.
+            </span>
         </div>
         """, unsafe_allow_html=True)
