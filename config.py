@@ -207,10 +207,10 @@ PRE_IPO_MARKETS = {
 
 PRE_IPO_IDS = list(PRE_IPO_MARKETS.keys())
 
-STACK_ORDER = ['Pre-IPO', 'Equities', 'Indices', 'Commodities', 'FX', 'Crypto']
+STACK_ORDER = ['Pre-IPO', 'Tokenized Equities', 'Indices', 'Commodities', 'FX', 'Crypto']
 CLASS_COLORS = {
     'Pre-IPO': '#22CAAD',
-    'Equities': '#00BCD6',
+    'Tokenized Equities': '#00BCD6',
     'Indices': '#9258D7',
     'Commodities': '#F0A211',
     'FX': '#4A7FBF',

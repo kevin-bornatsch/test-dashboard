@@ -28,7 +28,7 @@ def classify_market(market):
     if asset in PRE_IPO_SET:     return 'Pre-IPO'
     if asset in COMMODITIES_SET: return 'Commodities'
     if asset in INDICES_SET:     return 'Indices'
-    if asset in EQUITIES_SET:    return 'Equities'
+    if asset in EQUITIES_SET:    return 'Tokenized Equities'
     if asset in FX_SET:          return 'FX'
     return 'Crypto'
 
