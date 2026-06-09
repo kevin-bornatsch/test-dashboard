@@ -445,7 +445,8 @@ def render_tab_execution(ctx: DashboardContext):
                     unsafe_allow_html=True)
             with k2:
                 st.markdown(kpi_card("Daily Volume",
-                    fmt_usd(daily_vol), "SPCX PERP on Hyperliquid"),
+                    f"{daily_vol:,.0f} contracts" if daily_vol else '—',
+                    "SPCX PERP on Hyperliquid"),
                     unsafe_allow_html=True)
             with k3:
                 st.markdown(kpi_card("Impact @ 1,000",
