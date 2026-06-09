@@ -8,12 +8,10 @@ import streamlit as st
 from coinmetrics.api_client import CoinMetricsClient
 
 from config import (
-    D30_START,
     PRE_IPO_IDS,
     PRE_IPO_MARKETS,
     SPCX_BINS_URL,
     SPCX_LADDER_URL,
-    YESTERDAY,
 )
 
 from helpers import (
@@ -25,6 +23,14 @@ from helpers import (
 
 API_KEY = os.getenv("CM_API_KEY", "")
 client = CoinMetricsClient(API_KEY)
+
+def _yesterday() -> str:
+    """Compute yesterday's date fresh each call — prevents stale dates on long-running dynos."""
+    return (pd.Timestamp.utcnow() - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+
+def _d30_start() -> str:
+    """Compute 30-day start date fresh each call."""
+    return (pd.Timestamp.utcnow() - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
 
 
 def _to_df(collection) -> pd.DataFrame:
@@ -171,8 +177,8 @@ def fetch_preipo_funding():
 def fetch_preipo_oi_history():
     df = _to_df(client.get_market_open_interest(
         markets=PRE_IPO_IDS,
-        start_time=D30_START,
-        end_time=YESTERDAY,
+        start_time=_d30_start(),   # ← was D30_START
+        end_time=_yesterday(),     # ← was YESTERDAY
         granularity="1d",
     ))
     if df.empty:
@@ -187,8 +193,8 @@ def fetch_preipo_oi_history():
 def fetch_preipo_funding_history():
     df = _to_df(client.get_market_funding_rates(
         markets=PRE_IPO_IDS,
-        start_time=D30_START,
-        end_time=YESTERDAY,
+        start_time=_d30_start(),   # ← was D30_START
+        end_time=_yesterday(),     # ← was YESTERDAY
         paging_from="start",
     ))
     if df.empty:
@@ -200,11 +206,10 @@ def fetch_preipo_funding_history():
 
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_30d_daily_volume():
-    """30d daily candles — all markets, filtered to pre-IPO after fetch."""
     df = _to_df(client.get_market_candles(
         markets=PRE_IPO_IDS,
-        start_time=D30_START,
-        end_time=YESTERDAY,
+        start_time=_d30_start(),   # ← was D30_START
+        end_time=_yesterday(),     # ← was YESTERDAY
         frequency="1d",
     ))
     if df.empty:

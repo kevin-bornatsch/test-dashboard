@@ -194,10 +194,6 @@ CSS = """
 </style>
 """
 
-TODAY = pd.Timestamp.utcnow().normalize()
-YESTERDAY = (TODAY - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-D30_START = (TODAY - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
-
 PRE_IPO_MARKETS = {
     "hyperliquid-xyz:SPCX-future": {"name": "SpaceX", "ticker": "xyz:SPCX", "color": "#22CAAD"},
     "hyperliquid-xyz:CBRS-future": {"name": "Cerebras", "ticker": "xyz:CBRS", "color": "#00BCD6"},
