@@ -469,14 +469,14 @@ def render_tab_execution(ctx: DashboardContext):
             if not ctx.spcx_bins.empty:
                 bins_hourly = (
                     ctx.spcx_bins.set_index('time')
-                    .resample('1h')['quoted_spread_median']
+                    .resample('1h')['spread_bps']
                     .median()
                     .reset_index()
                     .dropna()
                 )
                 fig_spread = go.Figure(go.Scatter(
                     x=bins_hourly['time'],
-                    y=bins_hourly['quoted_spread_median'],
+                    y=bins_hourly['spread_bps'],
                     fill='tozeroy',
                     fillcolor='rgba(34,202,173,0.06)',
                     line=dict(color='#22CAAD', width=1.5),

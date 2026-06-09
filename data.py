@@ -270,7 +270,7 @@ def load_spcx_execution_data():
             bins[col] = pd.to_numeric(bins[col], errors='coerce')
 
         bins['mid']        = (bins['bid_avg'] + bins['offer_avg']) / 2
-        bins['spread_bps'] = (bins['quoted_spread_median'] / bins['mid'] * 10000)
+        bins['spread_bps'] = (bins['quoted_spread_median'] / bins['vwap'] * 10000)
 
         print(f"Execution data loaded: {len(ladder)} ladder rows, {len(bins)} bins rows")
         return ladder, bins
