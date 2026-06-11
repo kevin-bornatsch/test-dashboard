@@ -278,6 +278,13 @@ def render_tab_preipo(ctx: DashboardContext):
         else:
             st.info("Volume history unavailable.")
 
+    st.markdown("""
+    <div style="font-family:'Urbanist',sans-serif; font-size:10px; color:#555;
+                text-align:right; margin-top:-0.5rem; margin-bottom:1rem;">
+        Charts include current day data · updated hourly
+    </div>
+    """, unsafe_allow_html=True)     
+
     st.markdown('<div class="section-hdr">Pre-IPO Perpetual Pricing</div>',
                 unsafe_allow_html=True)
 
