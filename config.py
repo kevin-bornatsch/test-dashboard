@@ -234,6 +234,20 @@ EQUITIES_SET = {
 }
 FX_SET = {'EUR', 'JPY', 'GBP', 'KRW'}
 
+IMPLIED_VAL_MULTIPLIER = {
+    "hyperliquid-xyz:SPCX-future":          13_100_000_000,
+    "hyperliquid-xyz:CBRS-future":             281_000_000,
+    "hyperliquid-vntl:OPENAI-future":        1_000_000_000,
+    "hyperliquid-vntl:ANTHROPIC-future":     1_000_000_000,
+}
+
+IMPLIED_VAL_LABEL = {
+    "hyperliquid-xyz:SPCX-future":          "Implied Val (FD)",
+    "hyperliquid-xyz:CBRS-future":          "Implied Val (FD)",
+    "hyperliquid-vntl:OPENAI-future":       "Implied Valuation",
+    "hyperliquid-vntl:ANTHROPIC-future":    "Implied Valuation",
+}
+
 PLOTLY_BASE = dict(
     paper_bgcolor='#0C0E14',
     plot_bgcolor='#0C0E14',

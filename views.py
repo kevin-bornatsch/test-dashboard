@@ -309,11 +309,16 @@ def render_tab_preipo(ctx: DashboardContext):
             oi_chg_7d_val = oi_change_7d(oi_hist)
             rank          = vol_rank(market_id, ctx.snap)
 
+            from config import IMPLIED_VAL_MULTIPLIER, IMPLIED_VAL_LABEL
+            multiplier  = IMPLIED_VAL_MULTIPLIER.get(market_id)
+            implied_val = price * multiplier if (price and multiplier) else None
+            val_label   = IMPLIED_VAL_LABEL.get(market_id)
+
             with cols[i % 4]:
                 st.markdown(spot_card(
                     meta, market_id, price, prev_price,
                     direction, dir_color, chg_pct, chg_30d,
-                    oi, funding, oi_chg_7d_val, rank
+                    oi, funding, oi_chg_7d_val, rank, implied_val, val_label
                 ), unsafe_allow_html=True)
 
     live_price_cards()

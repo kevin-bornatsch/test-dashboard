@@ -192,7 +192,7 @@ def leaderboard_table(df, class_colors):
 
 def spot_card(meta, market_id, price, prev_price,
               direction, dir_color, chg_pct, chg_30d,
-              oi, funding, oi_chg_7d, rank):
+              oi, funding, oi_chg_7d, rank, implied_val=None, val_label=None):
     chg_cls     = "up" if (chg_pct or 0) >= 0 else "down"
     chg_str     = fmt_pct(chg_pct)  if chg_pct  is not None else '—'
     chg_30d_str = fmt_pct(chg_30d)  if chg_30d  is not None else '—'
@@ -230,8 +230,10 @@ def spot_card(meta, market_id, price, prev_price,
                 </div>
             </div>
             <div>
-                <div class="spot-stat-label">HL Rank</div>
-                <div class="spot-stat-value">{rank_str}</div>
+                <div class="spot-stat-label">{val_label if implied_val is not None else 'HL Rank'}</div>
+                <div class="spot-stat-value" style="color:{dir_color if implied_val is not None else '#E0E0E0'}">
+                    {fmt_usd(implied_val) if implied_val is not None else rank_str}
+                </div>
             </div>
         </div>
     </div>"""
