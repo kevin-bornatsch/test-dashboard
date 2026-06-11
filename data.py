@@ -178,14 +178,20 @@ def fetch_preipo_oi_history():
     df = _to_df(client.get_market_open_interest(
         markets=PRE_IPO_IDS,
         start_time=_d30_start(),
-        end_time=_yesterday(),
-        granularity="1d",
+        end_time=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        granularity="1h",
     ))
     if df.empty:
         return pd.DataFrame()
     df['time']      = pd.to_datetime(df['time'], errors='coerce').dt.tz_localize(None)
-    df['date']      = df['time'].dt.normalize()
     df['value_usd'] = pd.to_numeric(df['value_usd'], errors='coerce')
+    df['date']      = df['time'].dt.normalize()
+    # resample to daily — take last OI snapshot per market per day
+    df = (
+        df.groupby(['market', 'date'])['value_usd']
+        .last()
+        .reset_index()
+    )
     return df
 
 
@@ -209,20 +215,25 @@ def fetch_30d_daily_volume():
     df = _to_df(client.get_market_candles(
         markets=PRE_IPO_IDS,
         start_time=_d30_start(),
-        end_time=_yesterday(),
-        frequency="1d",
+        end_time=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        frequency="1h",
     ))
     if df.empty:
         return pd.DataFrame()
-    df['time']        = pd.to_datetime(df['time'], errors='coerce').dt.tz_localize(None)
-    df['date']        = df['time'].dt.normalize()
-    df['usd_volume']  = pd.to_numeric(df['candle_usd_volume'], errors='coerce').fillna(
+    df['time']       = pd.to_datetime(df['time'], errors='coerce').dt.tz_localize(None)
+    df['usd_volume'] = pd.to_numeric(df['candle_usd_volume'], errors='coerce').fillna(
         pd.to_numeric(df['vwap'], errors='coerce') *
         pd.to_numeric(df['volume'], errors='coerce')
     )
+    # resample to daily — sum volume, keep date column name as 'date'
+    df['date'] = df['time'].dt.normalize()
+    df = (
+        df.groupby(['market', 'date'])['usd_volume']
+        .sum()
+        .reset_index()
+    )
     df['asset_class'] = df['market'].apply(classify_market)
     return df
-
 
 @st.cache_data(ttl=300, show_spinner=False)
 def fetch_all_oi_snapshot():
