@@ -178,20 +178,14 @@ def fetch_preipo_oi_history():
     df = _to_df(client.get_market_open_interest(
         markets=PRE_IPO_IDS,
         start_time=_d30_start(),
-        end_time=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        granularity="1h",  # hourly then resample to daily
+        end_time=_yesterday(),
+        granularity="1d",
     ))
     if df.empty:
         return pd.DataFrame()
     df['time']      = pd.to_datetime(df['time'], errors='coerce').dt.tz_localize(None)
+    df['date']      = df['time'].dt.normalize()
     df['value_usd'] = pd.to_numeric(df['value_usd'], errors='coerce')
-    # resample hourly to daily — take last OI snapshot per day per market
-    df['date'] = df['time'].dt.normalize()
-    df = (
-        df.groupby(['market', 'date'])['value_usd']
-        .last()
-        .reset_index()
-    )
     return df
 
 
@@ -200,7 +194,7 @@ def fetch_preipo_funding_history():
     df = _to_df(client.get_market_funding_rates(
         markets=PRE_IPO_IDS,
         start_time=_d30_start(),
-        end_time=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        end_time=_yesterday(),
         paging_from="start",
     ))
     if df.empty:
@@ -215,23 +209,16 @@ def fetch_30d_daily_volume():
     df = _to_df(client.get_market_candles(
         markets=PRE_IPO_IDS,
         start_time=_d30_start(),
-        end_time=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        frequency="1h",  # hourly then resample to daily
+        end_time=_yesterday(),
+        frequency="1d",
     ))
     if df.empty:
         return pd.DataFrame()
-    df['time']       = pd.to_datetime(df['time'], errors='coerce').dt.tz_localize(None)
-    df['usd_volume'] = pd.to_numeric(df['candle_usd_volume'], errors='coerce').fillna(
+    df['time']        = pd.to_datetime(df['time'], errors='coerce').dt.tz_localize(None)
+    df['date']        = df['time'].dt.normalize()
+    df['usd_volume']  = pd.to_numeric(df['candle_usd_volume'], errors='coerce').fillna(
         pd.to_numeric(df['vwap'], errors='coerce') *
         pd.to_numeric(df['volume'], errors='coerce')
-    )
-    # resample hourly to daily — sum volume within each day
-    df['date'] = df['time'].dt.normalize()
-    df = (
-        df.groupby(['market', 'date'])['usd_volume']
-        .sum()
-        .reset_index()
-        .rename(columns={'date': 'time'})
     )
     df['asset_class'] = df['market'].apply(classify_market)
     return df
