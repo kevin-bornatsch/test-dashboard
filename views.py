@@ -120,7 +120,7 @@ def market_detail_panel(ctx: DashboardContext):
             xaxis2=dict(**AXIS_STYLE, showgrid=False, tickformat='%b %d',
                         range=[mdf_1h['time'].min(), mdf_1h['time'].max()]),
         )
-        st.plotly_chart(fig_week, use_container_width=True)
+        st.plotly_chart(fig_week, width='stretch')
     else:
         st.info("30-day context data unavailable.")
 
@@ -161,7 +161,7 @@ def market_detail_panel(ctx: DashboardContext):
                 thickness=0.07,
             ),
         )
-        st.plotly_chart(fig_intra, use_container_width=True)
+        st.plotly_chart(fig_intra, width='stretch')
     else:
         st.info(f"No intraday data available for {meta['name']}.")
 
@@ -180,7 +180,7 @@ def market_detail_panel(ctx: DashboardContext):
                 yaxis=dict(**AXIS_STYLE, tickprefix='$', tickformat='~s'),
                 xaxis=dict(**AXIS_STYLE, showgrid=False, tickformat='%b %d'),
             )
-            st.plotly_chart(fig_oi, use_container_width=True)
+            st.plotly_chart(fig_oi, width='stretch')
         else:
             st.info("OI history unavailable.")
 
@@ -199,7 +199,7 @@ def market_detail_panel(ctx: DashboardContext):
                 yaxis=dict(**AXIS_STYLE, ticksuffix='%'),
                 xaxis=dict(**AXIS_STYLE, showgrid=False, tickformat='%b %d'),
             )
-            st.plotly_chart(fig_fr, use_container_width=True)
+            st.plotly_chart(fig_fr, width='stretch')
         else:
             st.info("Funding rate history unavailable.")
 
@@ -238,7 +238,7 @@ def render_tab_preipo(ctx: DashboardContext):
                 ),
                 xaxis=dict(**AXIS_STYLE, showgrid=False, tickformat='%b %d'),
             )
-            st.plotly_chart(fig_oi_agg, use_container_width=True)
+            st.plotly_chart(fig_oi_agg, width='stretch')
         else:
             st.info("OI history unavailable.")
 
@@ -272,7 +272,7 @@ def render_tab_preipo(ctx: DashboardContext):
                 xaxis=dict(**AXIS_STYLE, showgrid=False, tickformat='%b %d'),
                 bargap=0.2,
             )
-                st.plotly_chart(fig_vol_agg, use_container_width=True)
+                st.plotly_chart(fig_vol_agg, width='stretch')
             else:
                 st.info("No pre-IPO volume data in range.")
         else:
@@ -500,7 +500,7 @@ def render_tab_execution(ctx: DashboardContext):
                     xaxis=dict(**AXIS_STYLE, showgrid=False, tickformat='%b %d'),
                     yaxis=dict(**AXIS_STYLE, ticksuffix=' bps'),
                 )
-                st.plotly_chart(fig_spread, use_container_width=True)
+                st.plotly_chart(fig_spread, width='stretch')
             else:
                 st.info("Spread data unavailable.")
 
@@ -525,7 +525,7 @@ def render_tab_execution(ctx: DashboardContext):
                     xaxis=dict(**AXIS_STYLE, showgrid=False, tickformat='%b %d'),
                     yaxis=dict(**AXIS_STYLE, ticksuffix='%'),
                 )
-                st.plotly_chart(fig_vol, use_container_width=True)
+                st.plotly_chart(fig_vol, width='stretch')
             else:
                 st.info("Volatility data unavailable.")
 
@@ -575,7 +575,7 @@ def render_tab_execution(ctx: DashboardContext):
                                 orientation='h', yanchor='bottom',
                                 y=1.02, xanchor='left', x=0),
                 )
-                st.plotly_chart(fig_ladder, use_container_width=True)
+                st.plotly_chart(fig_ladder, width='stretch')
 
             with trend_col:
                 st.markdown('<div class="chart-label">Impact Over Time · Select Size</div>',
@@ -615,7 +615,7 @@ def render_tab_execution(ctx: DashboardContext):
                                 orientation='h', yanchor='bottom',
                                 y=1.02, xanchor='left', x=0),
                 )
-                st.plotly_chart(fig_mi, use_container_width=True)
+                st.plotly_chart(fig_mi, width='stretch')
 
         st.markdown("""
         <div style="font-family:'Urbanist',sans-serif; font-size:10px; color:#444;

@@ -78,6 +78,7 @@ def fetch_global_snapshot():
         frequency="1d",
         limit_per_market=1,
         paging_from="end",
+        format="json"
     ))
     if df.empty:
         return pd.DataFrame()
@@ -153,6 +154,7 @@ def fetch_preipo_oi():
         markets=PRE_IPO_IDS,
         limit_per_market=1,
         paging_from="end",
+        format="json"
     ))
     if df.empty:
         return {}
@@ -166,6 +168,7 @@ def fetch_preipo_funding():
         markets=PRE_IPO_IDS,
         limit_per_market=1,
         paging_from="end",
+        format="json"
     ))
     if df.empty:
         return {}
@@ -241,6 +244,7 @@ def fetch_all_oi_snapshot():
         markets=["hyperliquid-*-future"],
         limit_per_market=1,
         paging_from="end",
+        format="json"
     ))
     if df.empty:
         return {}
@@ -254,6 +258,7 @@ def fetch_all_funding_snapshot():
         markets=["hyperliquid-*-future"],
         limit_per_market=1,
         paging_from="end",
+        format="json"
     ))
     if df.empty:
         return {}
